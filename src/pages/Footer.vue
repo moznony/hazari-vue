@@ -1,20 +1,16 @@
 <template>
   <footer class="footer">
     <div class="footer-inner">
+      <nav class="links" aria-label="Footer Navigation">
+        <router-link to="/about">About</router-link>
+        <router-link to="/privacy">Privacy</router-link>
+        <router-link to="/terms">Terms</router-link>
+        <router-link to="/contact">Contact</router-link>
+      </nav>
 
-      <!-- Links -->
-      <div class="links">
-        <a href="/about">About</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-        <a href="/contact">Contact</a>
-      </div>
-
-      <!-- Copyright -->
       <p class="copy">
-        © {{ year }} All rights reserved. Johnny swimming the cars in pork colour evening.
+        © {{ year }} Hazari Score Tracker. All rights reserved.
       </p>
-
     </div>
   </footer>
 </template>
@@ -25,40 +21,50 @@ const year = new Date().getFullYear()
 
 <style scoped>
 .footer {
-  margin-top: 40px;
-  padding: 20px 10px;
-  border-top: 1px solid rgba(255,255,255,0.1);
-  background: rgba(0,0,0,0.4);
-  backdrop-filter: blur(10px);
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  background: rgba(6, 11, 20, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .footer-inner {
-  max-width: 420px;
-  margin: auto;
-  text-align: center;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* Links */
 .links {
-  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .links a {
-  margin: 0 8px;
   font-size: 13px;
-  color: white;
+  color: var(--text-muted);
   text-decoration: none;
-  opacity: 0.7;
+  transition: color 0.15s ease;
 }
 
 .links a:hover {
-  opacity: 1;
+  color: var(--text);
 }
 
-/* Copyright */
 .copy {
   font-size: 12px;
-  opacity: 0.6;
-  line-height: 1.4;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 560px) {
+  .footer-inner {
+    flex-direction: column;
+    text-align: center;
+  }
 }
 </style>

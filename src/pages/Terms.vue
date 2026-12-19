@@ -1,79 +1,41 @@
 <template>
-  <div class="container legal-page">
-
+  <div class="container container-wide">
     <div class="glass legal-card">
-      <h1>📜 Terms of Service</h1>
-
-      <p>
-        By using this website, you agree to the following terms.
+      <h1>Terms of Service</h1>
+      <p class="lead">
+        By using Hazari Score Tracker, you agree to the following terms.
       </p>
 
-      <h3>Use of Service</h3>
+      <h2>Use of Service</h2>
       <p>
-        This tool is provided for entertainment and score tracking purposes only.
+        This tool is provided free of charge for entertainment and card-game score tracking.
         You use it at your own discretion.
       </p>
 
-      <h3>No Warranty</h3>
+      <h2>No Warranty</h2>
       <p>
-        We do not guarantee accuracy of scores or uninterrupted service.
-        If you lose a game, it is not our responsibility 😄
+        The service is provided as-is without warranties of any kind. We do not guarantee
+        uninterrupted availability or error-free score retention in your browser storage.
       </p>
 
-      <h3>Limitation of Liability</h3>
+      <h2>Limitation of Liability</h2>
       <p>
-        We are not responsible for any disputes, losses, or damages arising from use of this app.
+        We are not responsible for any disputes, losses, or damages arising from the use of
+        this application.
       </p>
 
-      <h3>Third-Party Services</h3>
+      <h2>Third-Party Services</h2>
       <p>
-        Ads or external links may be shown. We are not responsible for third-party content.
+        The deployed site may display third-party advertisements or external links. We are not
+        responsible for the content or practices of third-party sites.
       </p>
 
-      <h3>Changes</h3>
+      <h2>Changes to These Terms</h2>
       <p>
-        These terms may be updated at any time without notice.
+        These terms may be updated from time to time without prior notice.
       </p>
 
-      <p class="last">
-        Last updated: {{ date }}
-      </p>
+      <p class="meta-date">Last updated: December 2026</p>
     </div>
-
   </div>
 </template>
-
-<script setup>
-const date = new Date().toLocaleDateString()
-document.title = "Terms of Service"
-</script>
-
-<style scoped>
-.legal-page {
-  display: flex;
-  justify-content: center;
-  padding-top: 20px;
-}
-
-.legal-card {
-  max-width: 520px;
-}
-
-h1 {
-  margin-bottom: 10px;
-}
-
-h3 {
-  margin-top: 15px;
-}
-
-p {
-  margin: 8px 0;
-  line-height: 1.6;
-}
-
-.last {
-  margin-top: 20px;
-  opacity: 0.7;
-}
-</style>

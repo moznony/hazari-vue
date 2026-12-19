@@ -1,31 +1,57 @@
 <template>
-  <div class="container contact-page">
-
-    <div class="glass contact-card">
-
-      <h1>📡 Contact Johnny</h1>
-      <p class="subtitle">Got feedback or ideas? Send a message.</p>
-
-      <div class="form">
-
-        <input v-model="name" placeholder="Your Name" />
-
-        <input v-model="email" placeholder="Email Address" />
-
-        <textarea v-model="message" placeholder="Your Message"></textarea>
-
-        <button @click="send">Send Message</button>
-
-      </div>
-
-      <!-- Quick Links -->
-      <div class="quick">
-        <a :href="mailtoLink">📧 Email</a>
-        <a :href="whatsappLink" target="_blank">💬 WhatsApp</a>
-      </div>
-
+  <div class="container">
+    <div class="page-header">
+      <h1>Contact Us</h1>
+      <p>Questions, bug reports, or feature ideas? Reach out anytime.</p>
     </div>
 
+    <div class="glass contact-card">
+      <form class="form" novalidate @submit.prevent="send">
+        <div class="field">
+          <label for="contact-name">Your Name</label>
+          <input
+            id="contact-name"
+            v-model="name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            placeholder="Alex"
+          />
+        </div>
+
+        <div class="field">
+          <label for="contact-email">Email Address</label>
+          <input
+            id="contact-email"
+            v-model="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+          />
+        </div>
+
+        <div class="field">
+          <label for="contact-message">Message</label>
+          <textarea
+            id="contact-message"
+            v-model="message"
+            name="message"
+            placeholder="How can we help?"
+          ></textarea>
+        </div>
+
+        <p v-if="errorMsg" class="form-error" role="alert">{{ errorMsg }}</p>
+
+        <button type="submit" class="btn-block">Send Message</button>
+      </form>
+
+      <div class="quick">
+        <a :href="mailtoLink">Email Directly</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a :href="whatsappLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -35,31 +61,30 @@ import { ref, computed } from 'vue'
 const name = ref('')
 const email = ref('')
 const message = ref('')
+const errorMsg = ref('')
 
-// 👉 CHANGE THIS
-const emailTo = "gamedroid168@gmail.com"
+const emailTo = 'gamedroid168@gmail.com'
 
-// FIXED mailto (proper encoding)
 const mailtoLink = computed(() => {
-  const subject = encodeURIComponent("Contact from Hazari Tracker")
+  const subject = encodeURIComponent('Contact from Hazari Tracker')
   const body = encodeURIComponent(
     `Name: ${name.value}\nEmail: ${email.value}\n\n${message.value}`
   )
   return `mailto:${emailTo}?subject=${subject}&body=${body}`
 })
 
-// FIXED WhatsApp link
 const whatsappLink = computed(() => {
   const text = encodeURIComponent(
-    `Hey! I want to contact you regarding Hazari Tracker`
+    'Hey! I want to contact you regarding Hazari Tracker.'
   )
   return `https://wa.me/?text=${text}`
 })
 
-// send button
 const send = () => {
+  errorMsg.value = ''
+
   if (!name.value.trim() || !message.value.trim()) {
-    alert("Please fill required fields")
+    errorMsg.value = 'Please enter your name and message before sending.'
     return
   }
 
@@ -68,63 +93,51 @@ const send = () => {
 </script>
 
 <style scoped>
-.contact-page {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 80vh;
-}
-
-.contact-card {
-  width: 100%;
-  max-width: 420px;
-  text-align: center;
-}
-
-/* Subtitle */
-.subtitle {
-  opacity: 0.7;
-  margin-bottom: 20px;
-}
-
-/* Form */
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
-/* Inputs */
-input,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+
 textarea {
-  width: 100%;
-  padding: 12px;
-  border-radius: 12px;
-  border: none;
-  background: rgba(255,255,255,0.08);
-  color: white;
+  min-height: 112px;
+  resize: vertical;
 }
 
-textarea {
-  min-height: 100px;
-  resize: none;
-}
-
-/* Button */
-button {
-  margin-top: 5px;
-}
-
-/* Quick links */
 .quick {
   display: flex;
-  justify-content: space-around;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 
 .quick a {
   text-decoration: none;
-  color: #22c55e;
-  font-size: 14px;
+  color: #4ade80;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.quick a:hover {
+  text-decoration: underline;
+}
+
+.dot {
+  color: var(--text-subtle);
 }
 </style>

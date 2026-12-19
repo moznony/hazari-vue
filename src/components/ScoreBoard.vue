@@ -1,373 +1,480 @@
 <template>
-    <div>
-
-        <!-- Top Actions -->
-        <div class="top-actions">
-            <button class="reset-btn" @click="resetScores">🔄 Reset</button>
-        </div>
-
-        <!-- Leaderboard -->
-        <div class="glass">
-            <h2>🏆 Leaderboard</h2>
-
-            <transition-group name="list" tag="div">
-                <div v-for="(p, i) in ranked" :key="p.name" class="row leaderboard-row">
-                    <span>#{{ i + 1 }} {{ p.name }}</span>
-                    <strong>{{ p.score }}</strong>
-                </div>
-            </transition-group>
-        </div>
-
-        <!-- Players -->
-        <div v-for="(p, i) in players" :key="i" class="glass player-card">
-
-            <!-- Player Header -->
-            <div class="player-row">
-                <strong>{{ p }}</strong>
-                <span class="score">{{ scores[i] }}</span>
-            </div>
-
-            <!-- Input -->
-            <div class="input-row">
-                <input v-model.number="inputs[i]" type="number" placeholder="Points..." />
-
-                <button class="add" @click="add(i)">+</button>
-                <button class="sub" @click="subtract(i)">−</button>
-            </div>
-
-            <!-- Actions -->
-            <div class="actions">
-                <button class="history-btn" :class="{ active: showHistory[i] }" @click="toggleHistory(i)">
-                    <span class="label">History</span>
-
-                    <span class="arrow">
-                        <span class="line"></span>
-                        <span class="line"></span>
-                    </span>
-                </button>
-
-                <button class="undo-btn" @click="undo(i)" :disabled="!history[i].length">
-                    ↩ Undo
-                </button>
-            </div>
-
-            <!-- History -->
-            <transition name="fade">
-                <div v-if="showHistory[i]" class="history">
-
-                    <div v-for="(h, idx) in history[i]" :key="idx" class="history-item">
-                        <div class="left">
-                            <span :class="h.type">
-                                {{ h.type === 'plus' ? '+' : '-' }}{{ h.value }}
-                            </span>
-                        </div>
-
-                        <div class="right">
-                            {{ h.time }}
-                        </div>
-                    </div>
-
-                </div>
-            </transition>
-
-        </div>
-
+  <div class="scoreboard">
+    <!-- Winner Banner -->
+    <div v-if="winner" class="winner-banner" role="status">
+      <span class="winner-trophy" aria-hidden="true">🏆</span>
+      <div>
+        <strong>{{ winner }} reached 1,000 points!</strong>
+        <p>Keep tracking or reset scores to start a rematch.</p>
+      </div>
     </div>
+
+    <!-- Leaderboard -->
+    <div class="glass leaderboard-card">
+      <div class="card-head">
+        <h2>Leaderboard</h2>
+        <button
+          type="button"
+          class="btn-warning-ghost reset-btn"
+          @click="handleReset"
+        >
+          {{ confirmReset ? 'Confirm Reset?' : 'Reset Scores' }}
+        </button>
+      </div>
+
+      <transition-group name="list" tag="div" class="leaderboard-list">
+        <div
+          v-for="(p, i) in ranked"
+          :key="p.key"
+          class="leaderboard-row"
+          :class="{ leading: i === 0 && p.score > 0 }"
+        >
+          <div class="rank-name">
+            <span class="rank-badge">#{{ i + 1 }}</span>
+            <span class="player-name">{{ p.name }}</span>
+          </div>
+          <strong class="rank-score">{{ p.score }}</strong>
+        </div>
+      </transition-group>
+    </div>
+
+    <!-- Player Controls -->
+    <div class="player-cards">
+      <div v-for="(p, i) in players" :key="i" class="glass player-card">
+        <div class="player-head">
+          <strong class="card-name">{{ p }}</strong>
+          <span class="card-score">{{ scores[i] }}</span>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div
+            class="progress-fill"
+            :style="{ width: progressPercent(scores[i]) + '%' }"
+          ></div>
+        </div>
+
+        <form class="input-row" @submit.prevent="add(i)">
+          <label :for="'score-input-' + i" class="sr-only">Points for {{ p }}</label>
+          <input
+            :id="'score-input-' + i"
+            v-model="inputs[i]"
+            :name="'points_' + (i + 1)"
+            type="number"
+            inputmode="numeric"
+            placeholder="Enter points"
+          />
+          <button type="submit" class="add-btn" :aria-label="'Add points for ' + p">+</button>
+          <button
+            type="button"
+            class="sub-btn btn-danger-ghost"
+            :aria-label="'Subtract points for ' + p"
+            @click="subtract(i)"
+          >
+            −
+          </button>
+        </form>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn-secondary history-btn"
+            :class="{ active: showHistory[i] }"
+            :aria-expanded="showHistory[i]"
+            @click="toggleHistory(i)"
+          >
+            <span>History ({{ history[i].length }})</span>
+            <svg
+              class="chevron"
+              :class="{ open: showHistory[i] }"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="btn-secondary undo-btn"
+            :disabled="!history[i].length"
+            @click="undo(i)"
+          >
+            Undo
+          </button>
+        </div>
+
+        <transition name="fade">
+          <div v-if="showHistory[i]" class="history">
+            <p v-if="!history[i].length" class="history-empty">
+              No entries yet.
+            </p>
+            <div v-for="(h, idx) in history[i]" :key="idx" class="history-item">
+              <span :class="h.type">
+                {{ h.type === 'plus' ? '+' : '−' }}{{ h.value }}
+              </span>
+              <span class="history-time">{{ h.time }}</span>
+            </div>
+          </div>
+        </transition>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
 
-const props = defineProps(['players', 'scores', 'winner'])
+const props = defineProps({
+  players: { type: Array, required: true },
+  scores: { type: Array, required: true },
+  winner: { type: String, default: null },
+})
+
 const emit = defineEmits(['add', 'reset'])
 
-const inputs = ref(props.players.map(() => 0))
+const inputs = ref(props.players.map(() => ''))
 const history = ref(props.players.map(() => []))
 const showHistory = ref(props.players.map(() => false))
+const confirmReset = ref(false)
+let resetTimer = null
 
-// time helper
-const getTime = () => {
-    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const getTime = () =>
+  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+const parsePoints = (raw) => {
+  const num = Number(raw)
+  if (!Number.isFinite(num) || num <= 0) return null
+  return num
 }
 
-// add
 const add = (i) => {
-    const val = inputs.value[i] || 0
-    emit('add', i, val)
+  const val = parsePoints(inputs.value[i])
+  if (val === null) return
 
-    history.value[i].unshift({
-        value: val,
-        type: 'plus',
-        time: getTime()
-    })
-
-    inputs.value[i] = 0
+  emit('add', i, val)
+  history.value[i].unshift({ value: val, type: 'plus', time: getTime() })
+  inputs.value[i] = ''
 }
 
-// subtract
 const subtract = (i) => {
-    const val = inputs.value[i] || 0
-    emit('add', i, -val)
+  const val = parsePoints(inputs.value[i])
+  if (val === null) return
 
-    history.value[i].unshift({
-        value: val,
-        type: 'minus',
-        time: getTime()
-    })
-
-    inputs.value[i] = 0
+  emit('add', i, -val)
+  history.value[i].unshift({ value: val, type: 'minus', time: getTime() })
+  inputs.value[i] = ''
 }
 
-// undo
 const undo = (i) => {
-    const last = history.value[i].shift()
-    if (!last) return
-
-    const reverse = last.type === 'plus' ? -last.value : last.value
-    emit('add', i, reverse)
+  const last = history.value[i].shift()
+  if (!last) return
+  const reverse = last.type === 'plus' ? -last.value : last.value
+  emit('add', i, reverse)
 }
 
-// toggle history
 const toggleHistory = (i) => {
-    showHistory.value[i] = !showHistory.value[i]
+  showHistory.value[i] = !showHistory.value[i]
 }
 
-// reset
-const resetScores = () => {
-    if (confirm("Reset all scores?")) {
-        emit('reset')
-        history.value = props.players.map(() => [])
-    }
+const handleReset = () => {
+  if (!confirmReset.value) {
+    confirmReset.value = true
+    clearTimeout(resetTimer)
+    resetTimer = setTimeout(() => {
+      confirmReset.value = false
+    }, 3000)
+    return
+  }
+
+  clearTimeout(resetTimer)
+  confirmReset.value = false
+  emit('reset')
+  history.value = props.players.map(() => [])
+  inputs.value = props.players.map(() => '')
 }
 
-// leaderboard
-const ranked = computed(() => {
-    return props.players
-        .map((p, i) => ({ name: p, score: props.scores[i] }))
-        .sort((a, b) => b.score - a.score)
-})
+const progressPercent = (score) => {
+  return Math.max(0, Math.min(100, (score / 1000) * 100))
+}
 
-// sync players change
-watch(() => props.players, (newPlayers) => {
-    inputs.value = newPlayers.map(() => 0)
+const ranked = computed(() =>
+  props.players
+    .map((name, i) => ({ key: `${i}-${name}`, name, score: props.scores[i] ?? 0 }))
+    .sort((a, b) => b.score - a.score)
+)
+
+watch(
+  () => props.players,
+  (newPlayers) => {
+    inputs.value = newPlayers.map(() => '')
     history.value = newPlayers.map(() => [])
     showHistory.value = newPlayers.map(() => false)
-})
+    confirmReset.value = false
+  }
+)
 </script>
 
 <style scoped>
-.top-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 10px;
+.scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-/* 🔥 Reset Button */
+.winner-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(16, 185, 129, 0.08));
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.winner-trophy {
+  font-size: 26px;
+}
+
+.winner-banner strong {
+  display: block;
+  font-size: 15px;
+  color: #bbf7d0;
+}
+
+.winner-banner p {
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.leaderboard-card {
+  padding: 20px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.card-head h2 {
+  font-size: 16px;
+}
+
 .reset-btn {
-    background: linear-gradient(135deg, #f59e0b, #fbbf24);
-    padding: 8px 14px;
-    border-radius: 12px;
-    font-size: 13px;
-    box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
-    transition: all 0.2s ease;
+  padding: 6px 12px;
+  font-size: 12px;
 }
 
-.reset-btn:hover {
-    transform: scale(1.05);
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-/* leaderboard */
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid transparent;
+}
+
+.leaderboard-row.leading {
+  background: var(--accent-soft);
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.rank-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rank-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 24px;
+}
+
+.leading .rank-badge {
+  color: #4ade80;
+}
+
+.player-name {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-score {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
 .list-move {
-    transition: transform 0.3s;
+  transition: transform 0.25s ease;
 }
 
-/* player card */
+.player-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .player-card {
-    margin-top: 12px;
-    transition: transform 0.2s ease;
+  padding: 20px;
 }
 
-.player-card:hover {
-    transform: scale(1.01);
+.player-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 
-/* header */
-.player-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 8px;
+.card-name {
+  font-size: 16px;
 }
 
-.score {
-    font-size: 18px;
-    font-weight: bold;
+.card-score {
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #4ade80;
 }
 
-/* input */
+.progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+  transition: width 0.25s ease;
+}
+
 .input-row {
-    display: flex;
-    gap: 6px;
+  display: flex;
+  gap: 8px;
 }
 
 .input-row input {
-    flex: 1;
-    border-radius: 10px;
-    padding: 10px;
-    background: rgba(255, 255, 255, 0.06);
+  flex: 1;
 }
 
-/* buttons */
-.add {
-    background: linear-gradient(135deg, #22c55e, #4ade80);
-    width: 45px;
-    border-radius: 10px;
-    box-shadow: 0 0 6px rgba(34, 197, 94, 0.4);
+.add-btn,
+.sub-btn {
+  width: 46px;
+  padding: 0;
+  font-size: 20px;
+  flex-shrink: 0;
 }
 
-.sub {
-    background: linear-gradient(135deg, #ef4444, #f87171);
-    width: 45px;
-    border-radius: 10px;
-    box-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
-}
-
-/* actions */
 .actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
 }
 
-/* 🔥 PREMIUM HISTORY BUTTON */
 .history-btn {
-    flex: 1;
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    font-size: 13px;
-    letter-spacing: 0.3px;
-
-
-    transition: all 0.25s ease;
-    position: relative;
-    overflow: hidden;
+  flex: 1;
+  justify-content: space-between;
+  padding: 9px 12px;
+  font-size: 13px;
 }
 
-.history-btn span {
-    color: white;
-    text-align: center;
-}
-
-/* glow layer */
-.history-btn::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(120deg, transparent, rgba(34, 197, 94, 0.25), transparent);
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.history-btn:hover {
-    transform: scale(1.02);
-    border-color: rgba(34, 197, 94, 0.4);
-}
-
-.history-btn:hover::before {
-    opacity: 1;
-}
-
-/* ACTIVE */
 .history-btn.active {
-    border-color: #22c55e;
-    box-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
-    background: rgba(34, 197, 94, 0.1);
+  border-color: rgba(34, 197, 94, 0.45);
+  background: var(--accent-soft);
+  color: #bbf7d0;
 }
 
-/* 🔽 ARROW */
-.arrow {
-    transition: transform 0.3s ease;
+.chevron {
+  transition: transform 0.2s ease;
 }
 
-.arrow.open {
-    transform: rotate(180deg);
+.chevron.open {
+  transform: rotate(180deg);
 }
 
-/* undo */
 .undo-btn {
-    width: 80px;
-    background: linear-gradient(135deg, #3b82f6, #60a5fa);
-    border-radius: 10px;
-    box-shadow: 0 0 6px rgba(59, 130, 246, 0.4);
+  padding: 9px 14px;
+  font-size: 13px;
 }
 
-.undo-btn:disabled {
-    opacity: 0.4;
-}
-
-/* 🔥 HISTORY BOX */
 .history {
-    margin-top: 10px;
-    padding: 12px;
-    border-radius: 14px;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    max-height: 160px;
-    overflow-y: auto;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(2, 6, 23, 0.65);
+  border: 1px solid var(--border);
+  max-height: 160px;
+  overflow-y: auto;
 }
 
-/* scrollbar */
-.history::-webkit-scrollbar {
-    width: 4px;
+.history-empty {
+  font-size: 13px;
+  color: var(--text-subtle);
+  text-align: center;
+  padding: 6px 0;
 }
 
-.history::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 10px;
-}
-
-/* history items */
 .history-item {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    padding: 6px 0;
-    opacity: 0.85;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .history-item:last-child {
-    border-bottom: none;
+  border-bottom: none;
 }
 
-/* colors */
 .plus {
-    color: #22c55e;
-    text-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+  color: #4ade80;
+  font-weight: 600;
 }
 
 .minus {
-    color: #ef4444;
-    text-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+  color: #f87171;
+  font-weight: 600;
 }
 
-/* fade */
+.history-time {
+  color: var(--text-subtle);
+}
+
 .fade-enter-active,
 .fade-leave-active {
-    transition: all 0.25s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
 .fade-enter-from,
 .fade-leave-to {
-    opacity: 0;
-    transform: translateY(-5px);
+  opacity: 0;
+  transform: translateY(-4px);
 }
 </style>

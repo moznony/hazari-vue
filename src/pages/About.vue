@@ -1,121 +1,72 @@
 <template>
-  <div class="container about-page">
-
-    <div class="glass about-card">
-
-      <h1 class="title">🧠 About Us</h1>
-
-      <p class="tagline">
-        This page is not responsible for anything you are about to read.
-      </p>
-
-      <div class="content">
-
-        <p>
-          In 1432, a chair almost became self-aware but decided it was too much responsibility.
-        </p>
-
-        <p>
-          The moon once blinked. Scientists ignored it.
-        </p>
-
-        <p>
-          Johnny Basumatary from Tengapara, drives Maruti Suzuki Swift.
-          Nobody asked. Yet here we are.
-        </p>
-
-        <p>
-          There is a strong possibility that your ceiling knows your secrets.
-          Stay calm.
-        </p>
-
-        <p>
-          Penguins technically cannot drive, but spiritually they are better drivers than most humans.
-        </p>
-
-        <p>
-          A sandwich somewhere is being overconfident.
-          This has consequences.
-        </p>
-
-        <p>
-          Time is real, but also not. Especially on Wednesdays.
-        </p>
-
-        <p>
-          Someone once tried to count to infinity and stopped at 7 because it felt right.
-        </p>
-
-        <p>
-          Your left sock knows things your right sock will never understand.
-        </p>
-
-        <p>
-          The concept of "later" was invented by a guy who didn’t feel like doing it now.
-        </p>
-
-        <p>
-          There is absolutely no reason for this page to exist.
-          And yet, it persists.
-        </p>
-
-        <p class="quote">
-          “If it makes sense, we remove it immediately.”
-        </p>
-
-        <button @click="brainrot">Do Not Click</button>
-
-      </div>
-
+  <div class="container container-wide">
+    <div class="page-header">
+      <h1>About Hazari Score Tracker</h1>
+      <p>A fast, distraction-free scorekeeper built for card nights.</p>
     </div>
 
+    <div class="glass legal-card">
+      <p class="lead">
+        Hazari Score Tracker helps players focus on the cards instead of mental math or scrap paper.
+        Open the app, add your players, and start counting toward 1,000 points immediately.
+      </p>
+
+      <h2>What It Includes</h2>
+      <ul>
+        <li>Instant setup with two or more players and no account required.</li>
+        <li>Automatic local saving so refreshing the page does not erase your match.</li>
+        <li>Live leaderboard rankings with visual progress toward 1,000 points.</li>
+        <li>Per-player entry history with timestamps and quick undo support.</li>
+      </ul>
+
+      <h2>Private by Design</h2>
+      <p>
+        Player names and scores stay in your browser's local storage on your own device.
+        Nothing is uploaded to a server.
+      </p>
+
+      <div class="cta-row">
+        <router-link to="/" class="cta-link">Start a Game</router-link>
+        <router-link to="/contact" class="cta-secondary">Send Feedback</router-link>
+      </div>
+    </div>
   </div>
 </template>
 
-<script setup>
-const brainrot = () => {
-  alert("You clicked it. Reality has been slightly delayed.")
-}
-
-document.title = "About Us"
-</script>
-
 <style scoped>
-.about-page {
+.cta-row {
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.cta-link,
+.cta-secondary {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding-top: 20px;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease;
 }
 
-.about-card {
-  max-width: 520px;
+.cta-link {
+  background: linear-gradient(135deg, #22c55e, #10b981);
+  color: #032116;
 }
 
-.title {
-  font-size: 26px;
-  text-align: center;
+.cta-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text);
 }
 
-.tagline {
-  text-align: center;
-  opacity: 0.7;
-  margin-bottom: 20px;
-}
-
-.content p {
-  margin: 12px 0;
-  line-height: 1.6;
-}
-
-.quote {
-  margin-top: 20px;
-  font-style: italic;
-  opacity: 0.8;
-  text-align: center;
-}
-
-button {
-  margin-top: 20px;
-  width: 100%;
+.cta-link:hover,
+.cta-secondary:hover {
+  transform: translateY(-1px);
 }
 </style>
