@@ -1,6 +1,7 @@
 name = "hazari-rooms"
 main = "worker/src/index.js"
 compatibility_date = "2026-01-01"
+account_id = "a263f469400dcfdbd7d13e8a3d0a0c91"
 
 [durable_objects]
 bindings = [

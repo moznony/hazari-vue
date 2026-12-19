@@ -45,6 +45,8 @@ function isLocalOrLanHost(host) {
   return false
 }
 
+const DEFAULT_PROD_ROOM_WS_URL = 'wss://hazari-rooms.moznony.workers.dev/ws'
+
 export function resolveRoomWsUrl() {
   const configured = import.meta.env.VITE_ROOM_WS_URL
   if (configured && typeof configured === 'string') {
@@ -54,7 +56,7 @@ export function resolveRoomWsUrl() {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${proto}//${window.location.host}/ws`
   }
-  return null
+  return DEFAULT_PROD_ROOM_WS_URL
 }
 
 export function useRoomClient() {
