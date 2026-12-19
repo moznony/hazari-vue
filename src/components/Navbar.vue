@@ -1,41 +1,58 @@
 <template>
-  <header class="nav">
-    <div class="nav-inner">
-      <router-link to="/" class="brand" aria-label="Hazari Tracker Home">
-        <span class="brand-badge" aria-hidden="true">🃏</span>
-        <span class="brand-name">Hazari Tracker</span>
+  <header class="site-header">
+    <div class="header-inner">
+      <router-link to="/" class="brand" aria-label="Hazari Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 2.5C12 2.5 5 8.6 5 13.4c0 2.7 2.1 4.6 4.5 4.6 1.2 0 2.1-.5 2.5-1.2-.2 1.7-.9 3-2.2 4.2h4.4c-1.3-1.2-2-2.5-2.2-4.2.4.7 1.3 1.2 2.5 1.2 2.4 0 4.5-1.9 4.5-4.6C19 8.6 12 2.5 12 2.5z"
+            />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Hazari</strong>
+          <small class="brand-sub">Tracker &amp; Play</small>
+        </span>
       </router-link>
 
-      <nav class="links" aria-label="Primary Navigation">
-        <router-link to="/">Home</router-link>
+      <nav class="nav-pills" aria-label="Primary Navigation">
+        <router-link to="/">Tracker</router-link>
+        <router-link to="/play">Play</router-link>
+        <router-link to="/room" :class="{ 'is-active': isRoomRoute }">Rooms</router-link>
         <router-link to="/about">About</router-link>
-        <router-link to="/privacy">Privacy</router-link>
-        <router-link to="/terms">Terms</router-link>
-        <router-link to="/contact">Contact</router-link>
       </nav>
     </div>
   </header>
 </template>
 
+<script setup>
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+const isRoomRoute = computed(() => route.path.startsWith('/room'))
+</script>
+
 <style scoped>
-.nav {
+.site-header {
   position: sticky;
   top: 0;
-  z-index: 20;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  background: rgba(6, 11, 20, 0.78);
-  border-bottom: 1px solid var(--border);
+  z-index: 30;
+  background: rgba(5, 9, 17, 0.9);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
-.nav-inner {
+.header-inner {
   max-width: 960px;
   margin: 0 auto;
-  padding: 14px 20px;
+  padding: 10px 20px;
+  min-height: 58px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
 }
 
 .brand {
@@ -44,64 +61,106 @@
   gap: 10px;
   text-decoration: none;
   color: var(--text);
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.01em;
   flex-shrink: 0;
 }
 
-.brand-badge {
+.brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  border: 1px solid rgba(34, 197, 94, 0.28);
-  font-size: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(16, 185, 129, 0.1));
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  color: #4ade80;
 }
 
-.links {
+.brand-text {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-direction: column;
+  line-height: 1.1;
 }
 
-.links a {
-  padding: 6px 10px;
+.brand-text strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-subtle);
+  margin-top: 2px;
+}
+
+.nav-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.nav-pills a {
+  padding: 6px 13px;
   border-radius: 8px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
   text-decoration: none;
+  white-space: nowrap;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.links a:hover {
+.nav-pills a:hover {
   color: var(--text);
   background: rgba(255, 255, 255, 0.06);
 }
 
-.links a.router-link-exact-active {
-  color: #4ade80;
-  background: var(--accent-soft);
+.nav-pills a.router-link-active,
+.nav-pills a.is-active {
+  color: #032116;
+  background: linear-gradient(135deg, #22c55e, #10b981);
+}
+
+/* Keep Tracker inactive when on sub-routes like /play, /room, /about */
+.nav-pills a[href='/'].router-link-active:not(.router-link-exact-active) {
+  color: var(--text-muted);
+  background: transparent;
 }
 
 @media (max-width: 560px) {
-  .brand-name {
-    display: none;
-  }
-
-  .nav-inner {
-    padding: 12px 14px;
+  .header-inner {
+    padding: 9px 12px;
     gap: 8px;
   }
 
-  .links a {
-    padding: 6px 8px;
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .brand-text strong {
+    font-size: 13.5px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .nav-pills {
+    padding: 3px;
+    gap: 1px;
+    border-radius: 10px;
+  }
+
+  .nav-pills a {
+    padding: 6px 8.5px;
     font-size: 12px;
   }
 }

@@ -6,10 +6,19 @@
         By using Hazari Score Tracker, you agree to the following terms.
       </p>
 
+      <h2>Recreational Purpose &amp; Disclaimer</h2>
+      <p>
+        This website is provided strictly for casual fun, relaxation, passing time, and
+        friendly connection — offering light entertainment to help unwind from boredom,
+        everyday stress, and loneliness. <strong>No real-money gambling, wagering, betting,
+        or cash prizes are offered or permitted.</strong> This service is not a medical,
+        clinical, or mental-health treatment provider.
+      </p>
+
       <h2>Use of Service</h2>
       <p>
-        This tool is provided free of charge for entertainment and card-game score tracking.
-        You use it at your own discretion.
+        All tools (Score Tracker, Solo Play, and Friend Rooms) are provided free of charge
+        for entertainment purposes only. You use them at your own discretion.
       </p>
 
       <h2>No Warranty</h2>

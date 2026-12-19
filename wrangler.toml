@@ -1,0 +1,12 @@
+name = "hazari-rooms"
+main = "worker/src/index.js"
+compatibility_date = "2026-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "HAZARI_ROOMS", class_name = "HazariRoomDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HazariRoomDO"]

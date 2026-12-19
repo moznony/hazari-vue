@@ -22,4 +22,13 @@ const adsenseBuildOnlyPlugin = () => ({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), adsenseBuildOnlyPlugin()],
+  server: {
+    host: true,
+    proxy: {
+      '/ws': {
+        target: 'ws://127.0.0.1:8787',
+        ws: true,
+      },
+    },
+  },
 })

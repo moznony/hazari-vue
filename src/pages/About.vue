@@ -2,32 +2,35 @@
   <div class="container container-wide">
     <div class="page-header">
       <h1>About Hazari Score Tracker</h1>
-      <p>A fast, distraction-free scorekeeper built for card nights.</p>
+      <p>Score tracking, randomized solo play, and private friend rooms for card nights.</p>
     </div>
 
     <div class="glass legal-card">
       <p class="lead">
-        Hazari Score Tracker helps players focus on the cards instead of mental math or scrap paper.
-        Open the app, add your players, and start counting toward 1,000 points immediately.
+        Hazari Score Tracker keeps things calm, simple, and social. Track physical card games,
+        unwind with a solo match against AI bots, or open a token-based room to play with friends.
       </p>
 
       <h2>What It Includes</h2>
       <ul>
-        <li>Instant setup with two or more players and no account required.</li>
-        <li>Automatic local saving so refreshing the page does not erase your match.</li>
-        <li>Live leaderboard rankings with visual progress toward 1,000 points.</li>
-        <li>Per-player entry history with timestamps and quick undo support.</li>
+        <li><strong>Score Tracker (/):</strong> Instant setup for 2+ players with local auto-save, live rankings, and undo history.</li>
+        <li><strong>Solo Play (/play):</strong> Play classic 4-player 52-card Hazari against 3 AI bots using unbiased <code>crypto</code> shuffling.</li>
+        <li><strong>Friend Rooms (/room):</strong> Create a 6-character token room for 2–4 friends; open seats auto-fill with AI bots so nobody waits.</li>
+        <li><strong>Private by Design:</strong> Score tracker and solo matches stay strictly in your browser's local storage.</li>
       </ul>
 
-      <h2>Private by Design</h2>
+      <h2>Strict Recreational Disclaimer</h2>
       <p>
-        Player names and scores stay in your browser's local storage on your own device.
-        Nothing is uploaded to a server.
+        This app is created strictly for casual entertainment, relaxation, passing time, and
+        friendly connection — to help unwind from boredom, everyday stress, and loneliness.
+        <strong>There is no real-money gambling, betting, wagering, or cash prizes of any kind.</strong>
+        This platform is not a medical, psychological, or mental-health treatment service.
       </p>
 
       <div class="cta-row">
-        <router-link to="/" class="cta-link">Start a Game</router-link>
-        <router-link to="/contact" class="cta-secondary">Send Feedback</router-link>
+        <router-link to="/play" class="cta-link">Play vs 3 Bots</router-link>
+        <router-link to="/room" class="cta-secondary">Create Friend Room</router-link>
+        <router-link to="/" class="cta-secondary">Score Tracker</router-link>
       </div>
     </div>
   </div>

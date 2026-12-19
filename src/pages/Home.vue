@@ -6,8 +6,13 @@
         <span class="hero-pill">Free · Local Auto-Save · No Login</span>
         <h1 class="title">Hazari Score Tracker</h1>
         <p class="subtitle">
-          Track rounds, rankings, and the race to 1,000 points with your friends in seconds.
+          Track rounds, rankings, and the race to 1,000 points — or jump right into a randomized card game.
         </p>
+
+        <div class="mode-links" aria-label="Choose game mode">
+          <router-link to="/play" class="mode-pill primary">Play vs 3 Bots</router-link>
+          <router-link to="/room" class="mode-pill">Create / Join Room</router-link>
+        </div>
       </div>
 
       <form class="glass setup" novalidate @submit.prevent="start">
@@ -51,6 +56,8 @@
           </button>
         </div>
       </form>
+
+      <DisclaimerBanner compact class="home-disclaimer" />
     </section>
 
     <!-- Active Game -->
@@ -81,6 +88,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useGame } from '../composables/useGame'
 import ScoreBoard from '../components/ScoreBoard.vue'
+import DisclaimerBanner from '../components/DisclaimerBanner.vue'
 
 const {
   players,
@@ -198,9 +206,48 @@ const newGame = () => {
 .subtitle {
   color: var(--text-muted);
   font-size: 15px;
-  max-width: 360px;
+  max-width: 390px;
   margin: 0 auto;
   line-height: 1.55;
+}
+
+.mode-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.mode-pill {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.mode-pill.primary {
+  color: #4ade80;
+  background: var(--accent-soft);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.mode-pill:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.mode-pill.primary:hover {
+  background: rgba(34, 197, 94, 0.22);
+}
+
+.home-disclaimer {
+  margin-top: 16px;
 }
 
 .setup-header {
