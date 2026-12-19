@@ -1,15 +1,15 @@
 <template>
   <div class="container room-container">
-    <div class="view-header">
+    <div class="view-header" :class="{ compact: Boolean(roomState?.match) }">
       <div>
         <h1>{{ roomState ? `Room ${roomState.code}` : routeCode ? `Join Room ${routeCode}` : 'Friend Rooms' }}</h1>
-        <p v-if="roomState">
+        <p v-if="roomState && !roomState.match">
           Private group chat &amp; real-player Hazari table — no bots ({{ roomState.occupiedHumans }}/{{ roomState.maxHumans }} friends).
         </p>
-        <p v-else-if="routeCode">
+        <p v-else-if="routeCode && !roomState">
           Enter your name to join this private group and receive your own 13 cards.
         </p>
-        <p v-else>
+        <p v-else-if="!roomState">
           Create a private group room with a unique invite link, group chat, and real friends only (no bots).
         </p>
       </div>
@@ -23,7 +23,7 @@
       </button>
     </div>
 
-    <DisclaimerBanner compact class="mb-16" />
+    <DisclaimerBanner v-if="!roomState?.match" compact class="mb-16" />
 
     <!-- Server Not Configured State -->
     <div v-if="status === 'unavailable'" class="glass notice-card">
@@ -192,10 +192,9 @@
       />
 
       <RoomChat
-        class="mt-16"
+        mode="drawer"
         :messages="roomState.messages || []"
         :viewer-seat="roomState.viewerSeat"
-        :default-open="false"
         @send="sendChat"
       />
     </section>
@@ -542,6 +541,14 @@ const handleLeave = () => {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
+}
+
+.view-header.compact {
+  margin-bottom: 8px;
+}
+
+.view-header.compact h1 {
+  font-size: 19px;
 }
 
 .view-header h1 {
@@ -986,6 +993,11 @@ const handleLeave = () => {
 }
 
 @media (max-width: 680px) {
+  .room-container {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
   .forms-grid,
   .lobby-seats {
     grid-template-columns: 1fr;

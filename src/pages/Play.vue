@@ -1,9 +1,9 @@
 <template>
   <div class="container play-container">
-    <div class="view-header">
+    <div class="view-header" :class="{ compact: Boolean(view) }">
       <div>
-        <h1>Solo vs 3 Bots</h1>
-        <p>Unbiased randomized 52-card deal · arrange your own 3-3-3-4 hand.</p>
+        <h1>{{ view ? 'Hazari Match' : 'Solo vs 3 Bots' }}</h1>
+        <p v-if="!view">Unbiased randomized 52-card deal · arrange your own 3-3-3-4 hand.</p>
       </div>
       <button
         v-if="view"
@@ -15,7 +15,7 @@
       </button>
     </div>
 
-    <DisclaimerBanner compact class="mb-16" />
+    <DisclaimerBanner v-if="!view" compact class="mb-16" />
 
     <!-- Start Solo Setup -->
     <form v-if="!view" class="glass solo-setup" @submit.prevent="onStart">
@@ -104,6 +104,14 @@ const onRematch = () => {
   margin-bottom: 14px;
 }
 
+.view-header.compact {
+  margin-bottom: 8px;
+}
+
+.view-header.compact h1 {
+  font-size: 19px;
+}
+
 .view-header h1 {
   font-size: 24px;
 }
@@ -143,6 +151,13 @@ const onRematch = () => {
   flex-direction: column;
   gap: 6px;
   margin-bottom: 16px;
+}
+
+@media (max-width: 680px) {
+  .play-container {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
 }
 
 .field label {

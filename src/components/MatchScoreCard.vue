@@ -196,8 +196,29 @@ const rankedPlayers = computed(() =>
 }
 
 @media (max-width: 520px) {
+  .score-card {
+    padding: 12px;
+  }
+
+  .score-head {
+    margin-bottom: 8px;
+  }
+
   .seats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .seat-row {
+    padding: 7px 9px;
+  }
+
+  .seat-name {
+    font-size: 12px;
+  }
+
+  .seat-score {
+    font-size: 12.5px;
   }
 }
 </style>

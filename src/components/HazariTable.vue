@@ -124,18 +124,54 @@
           </div>
         </div>
 
-        <!-- Unassigned Tray -->
+        <!-- Unassigned Tray (sticky bottom dock on mobile = zero scrolling!) -->
         <div
           class="glass tray-box"
-          :class="{ 'drag-over': dragOverZone === -1 }"
+          :class="{ 'drag-over': dragOverZone === -1, 'has-selection': Boolean(selectedCard) }"
           @click="onTrayBackgroundClick"
           @dragover.prevent="onDragOverZone(-1)"
           @dragleave="onDragLeaveZone(-1)"
           @drop.prevent="onDropInTray"
         >
+          <!-- Instant One-Tap Quick-Assign Bar when a card is selected -->
+          <div v-if="selectedCard" class="quick-assign" @click.stop>
+            <span class="quick-card-label">
+              Move <strong>{{ selectedCard.card.label }}{{ suitSymbols[selectedCard.card.suit] }}</strong> →
+            </span>
+            <div class="quick-btns">
+              <button
+                v-for="gIdx in 4"
+                :key="'q-' + gIdx"
+                type="button"
+                class="quick-btn"
+                :disabled="selectedCard.source === gIdx - 1 || groups[gIdx - 1].length >= GROUP_SIZES[gIdx - 1]"
+                @click="quickMoveSelected(gIdx - 1)"
+              >
+                G{{ gIdx }}
+                <small>{{ groups[gIdx - 1].length }}/{{ GROUP_SIZES[gIdx - 1] }}</small>
+              </button>
+              <button
+                v-if="selectedCard.source !== -1"
+                type="button"
+                class="quick-btn tray-ret"
+                @click="quickMoveSelected(-1)"
+              >
+                Tray
+              </button>
+              <button
+                type="button"
+                class="quick-btn cancel-btn"
+                aria-label="Deselect card"
+                @click="selectedCard = null"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+
           <div class="tray-head">
-            <h3>Your Dealt Cards ({{ tray.length }} unassigned)</h3>
-            <span class="tray-tip">Drag or click a card to arrange</span>
+            <h3>Your Cards ({{ tray.length }} left)</h3>
+            <span class="tray-tip">Tap or drag into G1–G4</span>
           </div>
           <div v-if="tray.length" class="tray-cards">
             <PlayingCard
@@ -151,8 +187,18 @@
             />
           </div>
           <p v-else class="tray-empty">
-            All 13 cards placed. Click or drag any card back here if you want to rearrange.
+            All 13 cards placed — tap any card to swap or return here.
           </p>
+
+          <button
+            v-if="tray.length === 0"
+            type="button"
+            class="btn-block dock-submit-btn"
+            :disabled="submitting"
+            @click.stop="handleSubmit"
+          >
+            {{ submitting ? 'Locking in...' : 'Lock In & Reveal Tricks' }}
+          </button>
         </div>
 
         <!-- Honest error only after player attempts to lock in (no arranging hints!) -->
@@ -161,18 +207,12 @@
         </p>
 
         <button
+          v-if="tray.length > 0"
           type="button"
           class="btn-block submit-btn"
-          :disabled="tray.length > 0 || submitting"
-          @click="handleSubmit"
+          disabled
         >
-          {{
-            submitting
-              ? 'Locking in...'
-              : tray.length > 0
-                ? `Place ${tray.length} more card${tray.length === 1 ? '' : 's'} to lock in`
-                : 'Lock In & Reveal Tricks'
-          }}
+          Place {{ tray.length }} more card{{ tray.length === 1 ? '' : 's' }} to lock in
         </button>
       </template>
     </section>
@@ -699,6 +739,12 @@ const onTrayBackgroundClick = () => {
     moveToZone(selectedCard.value, -1)
     selectedCard.value = null
   }
+}
+
+const quickMoveSelected = (targetZone) => {
+  if (!selectedCard.value) return
+  moveToZone(selectedCard.value, targetZone)
+  selectedCard.value = null
 }
 
 // PC Drag & Drop
@@ -1259,16 +1305,199 @@ const handleSubmit = () => {
   gap: 10px;
 }
 
+.quick-assign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.quick-card-label {
+  font-size: 12.5px;
+  color: #bbf7d0;
+  white-space: nowrap;
+}
+
+.quick-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #22c55e, #10b981);
+  color: #032116;
+  gap: 4px;
+}
+
+.quick-btn small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.quick-btn.tray-ret {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.quick-btn.cancel-btn {
+  padding: 6px 9px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.dock-submit-btn {
+  margin-top: 10px;
+}
+
 @media (max-width: 680px) {
-  .groups-grid,
-  .trick-seats,
-  .summary-grid {
-    grid-template-columns: 1fr;
+  .arrange-section .tap-hint {
+    display: none;
+  }
+
+  .toolbar {
+    margin-bottom: 6px;
+  }
+
+  .toolbar h2 {
+    font-size: 15px;
+  }
+
+  /* Keep all 4 groups visible together in a tight 2x2 grid on phones */
+  .groups-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .group-slot {
+    padding: 9px 8px;
+    border-radius: 12px;
+  }
+
+  .group-head {
+    margin-bottom: 6px;
+    gap: 4px;
+  }
+
+  .group-title {
+    font-size: 12px;
+    margin-right: 4px;
+  }
+
+  .group-count,
+  .pts-pill {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+
+  .slot-cards {
+    gap: 4px;
+    min-height: 58px;
+  }
+
+  .slot-cards :deep(.playing-card) {
+    width: 39px !important;
+    height: 56px !important;
+    border-radius: 6px !important;
+    padding: 2px !important;
+  }
+
+  .slot-cards :deep(.rank) {
+    font-size: 10px !important;
+  }
+
+  .slot-cards :deep(.suit) {
+    font-size: 8.5px !important;
+  }
+
+  .slot-cards :deep(.center-pip) {
+    font-size: 14px !important;
+    margin-top: 5px !important;
+  }
+
+  .slot-cards :deep(.pts-tag) {
+    display: none !important;
   }
 
   .empty-slot {
-    width: 50px;
-    height: 72px;
+    width: 39px;
+    height: 56px;
+    font-size: 16px;
+    border-radius: 6px;
+  }
+
+  /* Sticky bottom hand dock with horizontal card strip -> zero scrolling! */
+  .tray-box {
+    position: sticky;
+    bottom: max(0px, env(safe-area-inset-bottom));
+    z-index: 18;
+    margin: 10px -8px 0;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    background: rgba(8, 13, 24, 0.96);
+    border-color: rgba(148, 163, 184, 0.28);
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.55);
+  }
+
+  .tray-head {
+    margin-bottom: 6px;
+  }
+
+  .tray-head h3 {
+    font-size: 12.5px;
+  }
+
+  .tray-tip {
+    font-size: 10.5px;
+  }
+
+  .tray-cards {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 10px 2px 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tray-cards::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tray-empty {
+    padding: 4px 0;
+    font-size: 12px;
+  }
+
+  .quick-assign {
+    padding: 6px 8px;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .quick-btn {
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+
+  .trick-seats,
+  .summary-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>
