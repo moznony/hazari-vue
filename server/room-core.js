@@ -49,6 +49,42 @@ export class HazariRoomCore {
     this.lastActivityAt = Date.now()
   }
 
+  /**
+   * Serialize room state cleanly for Durable Object storage persistence.
+   */
+  toSnapshot() {
+    return {
+      code: this.code,
+      createdAt: this.createdAt,
+      lastActivityAt: this.lastActivityAt,
+      maxHumans: this.maxHumans,
+      targetScore: this.targetScore,
+      status: this.status,
+      hostSeat: this.hostSeat,
+      humans: this.humans,
+      messages: this.messages,
+      match: this.match,
+    }
+  }
+
+  /**
+   * Restore a persisted room snapshot cleanly.
+   * @param {ReturnType<HazariRoomCore['toSnapshot']>} data
+   */
+  static fromSnapshot(data) {
+    const room = new HazariRoomCore(data.code)
+    room.createdAt = data.createdAt || Date.now()
+    room.lastActivityAt = data.lastActivityAt || Date.now()
+    room.maxHumans = data.maxHumans || 4
+    room.targetScore = data.targetScore || 1000
+    room.status = data.status || 'lobby'
+    room.hostSeat = data.hostSeat ?? 0
+    room.humans = Array.isArray(data.humans) ? data.humans : []
+    room.messages = Array.isArray(data.messages) ? data.messages : []
+    room.match = data.match || null
+    return room
+  }
+
   isEmpty() {
     return this.humans.length === 0
   }

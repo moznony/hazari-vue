@@ -66,6 +66,11 @@ wss.on('connection', (ws) => {
       return
     }
 
+    if (msg.type === 'PING') {
+      send(ws, { type: 'PONG' })
+      return
+    }
+
     if (msg.type === 'CREATE_ROOM') {
       const code = createUniqueCode()
       const room = new HazariRoomCore(code)

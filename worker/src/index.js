@@ -2,18 +2,35 @@ import { generateRoomCode } from '../../src/game/deck.js'
 import { HazariRoomCore } from '../../server/room-core.js'
 
 const ROOM_TTL_MS = 2 * 60 * 60 * 1000 // 2 hours
+const STORAGE_KEY = 'room_snapshot_v1'
 
 /**
  * Cloudflare Durable Object: single-threaded authoritative actor per Hazari room.
- * Reuses the exact same `src/game/` rules engine and `server/room-core.js` state machine.
+ * Persists room snapshots to Durable Object storage so rooms survive evictions
+ * and mobile app switches (e.g. minimizing to share the invite link on WhatsApp).
  */
 export class HazariRoomDO {
   constructor(state) {
     this.state = state
     /** @type {HazariRoomCore | null} */
     this.room = null
+    this.loaded = false
     /** @type {Map<number, WebSocket>} */
     this.sockets = new Map()
+  }
+
+  async ensureLoaded() {
+    if (this.loaded) return
+    this.loaded = true
+    const saved = await this.state.storage.get(STORAGE_KEY)
+    if (saved && saved.code) {
+      this.room = HazariRoomCore.fromSnapshot(saved)
+    }
+  }
+
+  async persist() {
+    if (!this.room) return
+    await this.state.storage.put(STORAGE_KEY, this.room.toSnapshot())
   }
 
   broadcast() {
@@ -32,6 +49,7 @@ export class HazariRoomDO {
   }
 
   async alarm() {
+    await this.ensureLoaded()
     if (!this.room || !this.room.hasConnectedHumans()) {
       this.room = null
       this.sockets.clear()
@@ -45,6 +63,8 @@ export class HazariRoomDO {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected WebSocket upgrade', { status: 426 })
     }
+
+    await this.ensureLoaded()
 
     const url = new URL(request.url)
     const code = (url.searchParams.get('code') || '').toUpperCase()
@@ -63,11 +83,18 @@ export class HazariRoomDO {
     }
 
     server.addEventListener('message', async (event) => {
+      await this.ensureLoaded()
+
       let msg
       try {
         msg = JSON.parse(String(event.data))
       } catch {
         send({ type: 'ERROR', message: 'Invalid JSON payload.' })
+        return
+      }
+
+      if (msg.type === 'PING') {
+        send({ type: 'PONG' })
         return
       }
 
@@ -80,6 +107,7 @@ export class HazariRoomDO {
         })
         seat = res.seat
         this.sockets.set(seat, server)
+        await this.persist()
         await this.scheduleCleanup()
         send({ type: 'JOINED', code: this.room.code, seat, token: res.token, reconnected: false })
         this.broadcast()
@@ -98,6 +126,7 @@ export class HazariRoomDO {
         }
         seat = res.seat
         this.sockets.set(seat, server)
+        await this.persist()
         await this.scheduleCleanup()
         send({ type: 'JOINED', code: this.room.code, seat, token: res.token, reconnected: res.reconnected })
         this.broadcast()
@@ -112,34 +141,53 @@ export class HazariRoomDO {
       if (msg.type === 'SET_MAX_HUMANS') {
         const res = this.room.updateMaxHumans(seat, msg.maxHumans)
         if (!res.ok) send({ type: 'ERROR', message: res.message })
-        else this.broadcast()
+        else {
+          await this.persist()
+          this.broadcast()
+        }
       } else if (msg.type === 'START_GAME') {
         const res = this.room.startGame(seat)
         if (!res.ok) send({ type: 'ERROR', message: res.message })
-        else this.broadcast()
+        else {
+          await this.persist()
+          this.broadcast()
+        }
       } else if (msg.type === 'SUBMIT_HAND') {
         const res = this.room.submitHand(seat, msg.groups)
         if (!res.ok) send({ type: 'SUBMIT_ERROR', errors: res.errors || ['Invalid hand.'] })
-        else this.broadcast()
+        else {
+          await this.persist()
+          this.broadcast()
+        }
       } else if (msg.type === 'NEXT_DEAL') {
         const res = this.room.nextDeal(seat)
         if (!res.ok) send({ type: 'ERROR', message: res.message })
-        else this.broadcast()
+        else {
+          await this.persist()
+          this.broadcast()
+        }
       } else if (msg.type === 'REMATCH') {
         const res = this.room.rematch(seat)
         if (!res.ok) send({ type: 'ERROR', message: res.message })
-        else this.broadcast()
+        else {
+          await this.persist()
+          this.broadcast()
+        }
       } else if (msg.type === 'CHAT_MESSAGE') {
         const res = this.room.addChatMessage(seat, msg.text)
         if (!res.ok) send({ type: 'ERROR', message: res.message })
-        else this.broadcast()
+        else {
+          await this.persist()
+          this.broadcast()
+        }
       }
     })
 
-    server.addEventListener('close', () => {
+    server.addEventListener('close', async () => {
       if (this.room && seat !== null && this.sockets.get(seat) === server) {
         this.sockets.delete(seat)
         this.room.markDisconnected(seat)
+        await this.persist()
         this.broadcast()
       }
     })

@@ -38,10 +38,9 @@ const isRoomRoute = computed(() => route.path.startsWith('/room'))
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(5, 9, 17, 0.9);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: #050911;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
 
 .header-inner {

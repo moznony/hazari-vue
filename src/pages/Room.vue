@@ -126,7 +126,10 @@
           </div>
         </div>
 
-        <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
+        <p v-if="status === 'reconnecting'" class="reconnecting-note" role="status">
+          Reconnecting to room...
+        </p>
+        <p v-else-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
 
         <button
           v-if="isHost"
@@ -164,8 +167,11 @@
       </div>
 
       <!-- Disconnected Player Status (No bot takeover!) -->
+      <div v-if="status === 'reconnecting'" class="reconnecting-note mb-16" role="status">
+        Reconnecting to room...
+      </div>
       <div
-        v-if="disconnectedPlayers.length"
+        v-else-if="disconnectedPlayers.length"
         class="disconnect-banner"
         role="status"
       >
@@ -959,6 +965,17 @@ const handleLeave = () => {
   border: 1px solid rgba(245, 158, 11, 0.35);
   color: #fde68a;
   font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.reconnecting-note {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.32);
+  color: #bfdbfe;
+  font-size: 12.5px;
+  text-align: center;
   margin-bottom: 12px;
 }
 
