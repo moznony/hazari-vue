@@ -85,4 +85,23 @@ describe('HazariRoomCore (humans only — no bots)', () => {
     expect(view.messages.some((m) => m.kind === 'chat' && m.text === 'Hello everyone!')).toBe(true)
     expect(view.messages.some((m) => m.kind === 'chat' && m.text === 'Ready to play!')).toBe(true)
   })
+
+  it('round-trips room state cleanly through Durable Object snapshots', () => {
+    const room = new HazariRoomCore('SN4P12')
+    const host = room.initHost({ name: 'Alice', maxHumans: 2, targetScore: 500 })
+    const p2 = room.join({ name: 'Bob' })
+    room.addChatMessage(0, 'BRB sharing link!')
+    room.markDisconnected(0)
+
+    const restored = HazariRoomCore.fromSnapshot(room.toSnapshot())
+    expect(restored.code).toBe('SN4P12')
+    expect(restored.humans).toHaveLength(2)
+    expect(restored.messages.some((m) => m.text === 'BRB sharing link!')).toBe(true)
+
+    const re = restored.join({ token: host.token })
+    expect(re.ok).toBe(true)
+    expect(re.reconnected).toBe(true)
+    expect(re.seat).toBe(0)
+    expect(restored.humans[1].token).toBe(p2.token)
+  })
 })
