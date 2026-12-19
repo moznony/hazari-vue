@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { HazariRoomCore } from './room-core.js'
 import { smartSortHand } from '../src/game/ai.js'
 
-describe('HazariRoomCore', () => {
+describe('HazariRoomCore (humans only — no bots)', () => {
   it('enforces atomic ROOM_FULL and supports reconnect tokens', () => {
     const room = new HazariRoomCore('K7P4MX')
     const host = room.initHost({ name: 'Alice', maxHumans: 2, targetScore: 1000 })
@@ -29,16 +29,23 @@ describe('HazariRoomCore', () => {
     expect(rejoined.seat).toBe(1)
   })
 
-  it('auto-fills missing seats with bots and never leaks opponent hands', () => {
+  it('never adds bots and requires at least 2 real friends to start', () => {
     const room = new HazariRoomCore('AB34CD')
     room.initHost({ name: 'Alice', maxHumans: 3, targetScore: 500 })
+    expect(room.projectForSeat(0).lobbySeats).toHaveLength(3)
+    expect(room.projectForSeat(0).lobbySeats.every((s) => s.type !== 'bot')).toBe(true)
+
+    // Cannot start alone
+    expect(room.startGame(0).ok).toBe(false)
+
     room.join({ name: 'Bob' })
-    // Start early with only 2 humans -> 2 bots auto-fill
+    // Starts cleanly with 2 real humans and zero bots
     expect(room.startGame(0).ok).toBe(true)
 
     const view0 = room.projectForSeat(0)
     const view1 = room.projectForSeat(1)
-    expect(view0.match.players.filter((p) => p.isBot)).toHaveLength(2)
+    expect(view0.match.players).toHaveLength(2)
+    expect(view0.match.players.some((p) => p.isBot)).toBe(false)
     expect(view0.match.myHand).toHaveLength(13)
     expect(view1.match.myHand).toHaveLength(13)
     expect(view0.match.lastDeal).toBeNull()
@@ -49,28 +56,17 @@ describe('HazariRoomCore', () => {
       expect(ids0.has(card.id)).toBe(false)
     }
 
-    // Both submit; bots are already ready -> deal resolves to 360 pts
+    const expectedTotal =
+      view0.match.myHand.reduce((s, c) => s + c.points, 0) +
+      view1.match.myHand.reduce((s, c) => s + c.points, 0)
+
     expect(room.submitHand(0, smartSortHand(view0.match.myHand)).ok).toBe(true)
     expect(room.projectForSeat(1).match.lastDeal).toBeNull()
 
     const r2 = room.submitHand(1, smartSortHand(view1.match.myHand))
     expect(r2.ok).toBe(true)
     expect(r2.dealResolved).toBe(true)
-    expect(room.projectForSeat(0).match.lastDeal.totalPoints).toBe(360)
-  })
-
-  it('allows host to let a bot play for a disconnected player', () => {
-    const room = new HazariRoomCore('XY89ZT')
-    room.initHost({ name: 'Alice', maxHumans: 2 })
-    room.join({ name: 'Bob' })
-    room.startGame(0)
-
-    room.submitHand(0, smartSortHand(room.match.hands[0]))
-    room.markDisconnected(1)
-    const auto = room.autoPlayDisconnectedSeat(0, 1)
-    expect(auto.ok).toBe(true)
-    expect(auto.dealResolved).toBe(true)
-    expect(room.match.phase).toBe('revealing')
+    expect(room.projectForSeat(0).match.lastDeal.totalPoints).toBe(expectedTotal)
   })
 
   it('supports sanitized live group chat messages and system notices', () => {

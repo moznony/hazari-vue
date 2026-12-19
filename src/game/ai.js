@@ -49,7 +49,7 @@ function repairDescending(rawGroups) {
 
   // Repeatedly bubble stronger cards up from Group 4 if G4 beats G3
   for (let guard = 0; guard < 16; guard += 1) {
-    if (validateArrangement(ordered).valid) {
+    if (validateArrangement(ordered, undefined, { enforceDescending: true }).valid) {
       return ordered
     }
 
@@ -186,7 +186,7 @@ export function arrangeBotHand(hand, style = 'balanced') {
     sorted.slice(9, 13),
   ])
   const spreadScore = scoreArrangement(spreadSeed, style)
-  if (spreadScore > bestScore && validateArrangement(spreadSeed).valid) {
+  if (spreadScore > bestScore && validateArrangement(spreadSeed, undefined, { enforceDescending: true }).valid) {
     bestGroups = spreadSeed
     bestScore = spreadScore
   }
@@ -208,7 +208,7 @@ export function arrangeBotHand(hand, style = 'balanced') {
             current[g1][i] = current[g2][j]
             current[g2][j] = tmp
 
-            if (validateArrangement(current).valid) {
+            if (validateArrangement(current, undefined, { enforceDescending: true }).valid) {
               const s = scoreArrangement(current, style)
               if (s > bestScore + 1e-6) {
                 bestScore = s

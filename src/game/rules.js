@@ -11,9 +11,12 @@ export const TARGET_SCORE = 1000
 
 /**
  * Validate a 4-group [3, 3, 3, 4] arrangement.
- * Checks card sizes, uniqueness (if expectedHand provided), and descending order G1 >= G2 >= G3 >= G4.
+ * By default, only checks structural integrity (sizes, uniqueness, all 13 dealt cards)
+ * so regional/house-rule variations and manual player mistakes are allowed without warnings.
+ * Pass `{ enforceDescending: true }` only when strict descending G1 >= G2 >= G3 >= G4 is desired.
  * @param {Card[][]} groups
  * @param {Card[]} [expectedHand]
+ * @param {{ enforceDescending?: boolean }} [options]
  * @returns {{
  *   valid: boolean,
  *   errors: string[],
@@ -21,7 +24,8 @@ export const TARGET_SCORE = 1000
  *   invalidLinks: boolean[]
  * }}
  */
-export function validateArrangement(groups, expectedHand) {
+export function validateArrangement(groups, expectedHand, options = {}) {
+  const { enforceDescending = false } = options
   const errors = []
   /** @type {(HandEvaluation | null)[]} */
   const evaluations = [null, null, null, null]
@@ -73,13 +77,15 @@ export function validateArrangement(groups, expectedHand) {
     }
   }
 
-  // Enforce descending strength G1 >= G2 >= G3 >= G4
-  for (let i = 0; i < 3; i += 1) {
-    const upper = evaluations[i]
-    const lower = evaluations[i + 1]
-    if (upper && lower && compareEvaluations(upper, lower) < 0) {
-      invalidLinks[i] = true
-      errors.push(`Group ${i + 1} (${upper.name}) cannot be weaker than Group ${i + 2} (${lower.name}).`)
+  // Optional strict descending check G1 >= G2 >= G3 >= G4
+  if (enforceDescending) {
+    for (let i = 0; i < 3; i += 1) {
+      const upper = evaluations[i]
+      const lower = evaluations[i + 1]
+      if (upper && lower && compareEvaluations(upper, lower) < 0) {
+        invalidLinks[i] = true
+        errors.push(`Group ${i + 1} (${upper.name}) cannot be weaker than Group ${i + 2} (${lower.name}).`)
+      }
     }
   }
 
@@ -92,10 +98,10 @@ export function validateArrangement(groups, expectedHand) {
 }
 
 /**
- * Resolve one trick across all 4 seats.
+ * Resolve one trick across 2 to 4 seats.
  * Exact ties split the trick's points evenly, with any remainder assigned
- * in rotational order starting from leadSeat (preserving total deal points = 360).
- * @param {Card[][]} seatGroups - 4 groups (one per seat)
+ * in rotational order starting from leadSeat (conserving exact dealt points).
+ * @param {Card[][]} seatGroups - 1 group per seated player (2..4)
  * @param {number} [leadSeat]
  * @returns {{
  *   evaluations: HandEvaluation[],
@@ -106,15 +112,17 @@ export function validateArrangement(groups, expectedHand) {
  * }}
  */
 export function resolveTrick(seatGroups, leadSeat = 0) {
-  if (!Array.isArray(seatGroups) || seatGroups.length !== 4) {
-    throw new Error('resolveTrick requires 4 seat groups')
+  if (!Array.isArray(seatGroups) || seatGroups.length < 2 || seatGroups.length > 4) {
+    throw new Error('resolveTrick requires between 2 and 4 seat groups')
   }
 
+  const count = seatGroups.length
+  const safeLead = ((leadSeat % count) + count) % count
   const evaluations = seatGroups.map((g) => evaluateGroup(g))
   const trickPoints = evaluations.reduce((sum, ev) => sum + ev.points, 0)
 
   let bestEval = evaluations[0]
-  for (let i = 1; i < 4; i += 1) {
+  for (let i = 1; i < count; i += 1) {
     if (compareEvaluations(evaluations[i], bestEval) > 0) {
       bestEval = evaluations[i]
     }
@@ -122,14 +130,14 @@ export function resolveTrick(seatGroups, leadSeat = 0) {
 
   // Collect tied winners in rotational order starting from leadSeat
   const winnerSeats = []
-  for (let offset = 0; offset < 4; offset += 1) {
-    const seat = (leadSeat + offset) % 4
+  for (let offset = 0; offset < count; offset += 1) {
+    const seat = (safeLead + offset) % count
     if (compareEvaluations(evaluations[seat], bestEval) === 0) {
       winnerSeats.push(seat)
     }
   }
 
-  const pointsAwarded = [0, 0, 0, 0]
+  const pointsAwarded = Array(count).fill(0)
   const baseShare = Math.floor(trickPoints / winnerSeats.length)
   let remainder = trickPoints % winnerSeats.length
 
@@ -148,15 +156,16 @@ export function resolveTrick(seatGroups, leadSeat = 0) {
 }
 
 /**
- * Resolve all 4 tricks of a deal.
+ * Resolve all 4 tricks of a deal across 2 to 4 players.
  * Lead seat advances to the previous trick's primary winner.
- * @param {Card[][][]} arrangementsBySeat - 4 players x 4 groups
+ * @param {Card[][][]} arrangementsBySeat - N players x 4 groups
  * @param {number} [initialLeadSeat]
  */
 export function resolveDeal(arrangementsBySeat, initialLeadSeat = 0) {
+  const count = arrangementsBySeat.length
   const tricks = []
-  const roundPoints = [0, 0, 0, 0]
-  let leadSeat = initialLeadSeat
+  const roundPoints = Array(count).fill(0)
+  let leadSeat = ((initialLeadSeat % count) + count) % count
 
   for (let round = 0; round < 4; round += 1) {
     const seatGroups = arrangementsBySeat.map((groups) => groups[round])
@@ -168,7 +177,7 @@ export function resolveDeal(arrangementsBySeat, initialLeadSeat = 0) {
       ...trick,
     })
 
-    for (let s = 0; s < 4; s += 1) {
+    for (let s = 0; s < count; s += 1) {
       roundPoints[s] += trick.pointsAwarded[s]
     }
 

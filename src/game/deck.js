@@ -101,18 +101,33 @@ export function shuffle(items, rng = randomInt) {
 }
 
 /**
+ * Deal 13 random cards each to `playerCount` players (2 to 4) from a shuffled 52-card deck.
+ * Any remaining cards stay undealt in the deck (no bots required).
+ * @param {number} playerCount
+ * @param {(maxExclusive: number) => number} [rng]
+ * @returns {Card[][]}
+ */
+export function dealHands(playerCount = 4, rng = randomInt) {
+  if (!Number.isInteger(playerCount) || playerCount < 2 || playerCount > 4) {
+    throw new RangeError('playerCount must be between 2 and 4')
+  }
+  const shuffled = shuffle(createDeck(), rng)
+  /** @type {Card[][]} */
+  const hands = Array.from({ length: playerCount }, () => [])
+  const totalToDeal = playerCount * 13
+  for (let i = 0; i < totalToDeal; i += 1) {
+    hands[i % playerCount].push(shuffled[i])
+  }
+  return hands
+}
+
+/**
  * Deal 52 cards evenly into 4 hands of 13 cards each.
  * @param {(maxExclusive: number) => number} [rng]
  * @returns {Card[][]}
  */
 export function dealFourHands(rng = randomInt) {
-  const shuffled = shuffle(createDeck(), rng)
-  /** @type {Card[][]} */
-  const hands = [[], [], [], []]
-  for (let i = 0; i < shuffled.length; i += 1) {
-    hands[i % 4].push(shuffled[i])
-  }
-  return hands
+  return dealHands(4, rng)
 }
 
 /**

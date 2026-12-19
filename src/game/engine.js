@@ -1,4 +1,4 @@
-import { dealFourHands, sortCardsDesc } from './deck.js'
+import { dealHands } from './deck.js'
 import { arrangeBotHand } from './ai.js'
 import { checkMatchWinner, resolveDeal, TARGET_SCORE, validateArrangement } from './rules.js'
 
@@ -24,21 +24,23 @@ export const BOT_PROFILES = [
 ]
 
 /**
- * Create a fresh 4-seat Hazari match state.
+ * Create a fresh 2–4 seat Hazari match state.
  * @param {Array<{ name: string, isBot: boolean, botStyle?: BotStyle }>} seats
- * @param {{ targetScore?: number }} [options]
+ * @param {{ targetScore?: number, enforceDescending?: boolean }} [options]
  */
 export function createMatchState(seats, options = {}) {
-  if (!Array.isArray(seats) || seats.length !== 4) {
-    throw new Error('Hazari requires exactly 4 seats')
+  if (!Array.isArray(seats) || seats.length < 2 || seats.length > 4) {
+    throw new Error('Hazari requires between 2 and 4 seats')
   }
 
+  const count = seats.length
   return {
     version: 1,
     phase: 'lobby', // 'lobby' | 'arranging' | 'revealing' | 'game_over'
     dealNumber: 0,
     dealerSeat: 0,
     targetScore: options.targetScore ?? TARGET_SCORE,
+    enforceDescending: Boolean(options.enforceDescending),
     players: seats.map((s, idx) => ({
       seat: idx,
       name: s.name,
@@ -48,8 +50,8 @@ export function createMatchState(seats, options = {}) {
       ready: false,
       score: 0,
     })),
-    hands: /** @type {Card[][]} */ ([[], [], [], []]),
-    arrangements: /** @type {(Card[][] | null)[]} */ ([null, null, null, null]),
+    hands: /** @type {Card[][]} */ (Array.from({ length: count }, () => [])),
+    arrangements: /** @type {(Card[][] | null)[]} */ (Array(count).fill(null)),
     lastDeal: null,
     winnerSeat: null,
     tiedTopSeats: [],
@@ -58,20 +60,21 @@ export function createMatchState(seats, options = {}) {
 }
 
 /**
- * Deal a new round, auto-arranging all bot seats privately on the authority.
+ * Deal a new round in raw unsorted random order (auto-arranging bot seats if any).
  * @param {ReturnType<typeof createMatchState>} state
  * @param {(maxExclusive: number) => number} [rng]
  */
 export function startNewDeal(state, rng) {
-  const dealtHands = dealFourHands(rng).map((h) => sortCardsDesc(h))
+  const count = state.players.length
+  const dealtHands = dealHands(count, rng)
   state.dealNumber += 1
-  state.dealerSeat = state.dealNumber === 1 ? 0 : (state.dealerSeat + 1) % 4
+  state.dealerSeat = state.dealNumber === 1 ? 0 : (state.dealerSeat + 1) % count
   state.hands = dealtHands
-  state.arrangements = [null, null, null, null]
+  state.arrangements = Array(count).fill(null)
   state.lastDeal = null
   state.phase = 'arranging'
 
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < count; i += 1) {
     const player = state.players[i]
     if (player.isBot) {
       state.arrangements[i] = arrangeBotHand(dealtHands[i], player.botStyle)
@@ -86,26 +89,29 @@ export function startNewDeal(state, rng) {
 
 /**
  * Submit and validate a player's 3-3-3-4 arrangement.
- * Automatically resolves the deal once all 4 seats are ready.
+ * Automatically resolves the deal once all seated players are ready.
  * @param {ReturnType<typeof createMatchState>} state
  * @param {number} seatIndex
  * @param {Card[][]} groups
  * @returns {{ ok: boolean, errors?: string[], dealResolved?: boolean }}
  */
 export function submitArrangement(state, seatIndex, groups) {
+  const count = state.players.length
   if (state.phase !== 'arranging') {
     return { ok: false, errors: ['Cannot submit cards right now.'] }
   }
-  if (seatIndex < 0 || seatIndex >= 4) {
+  if (seatIndex < 0 || seatIndex >= count) {
     return { ok: false, errors: ['Invalid player seat.'] }
   }
 
-  const check = validateArrangement(groups, state.hands[seatIndex])
+  const check = validateArrangement(groups, state.hands[seatIndex], {
+    enforceDescending: Boolean(state.enforceDescending),
+  })
   if (!check.valid) {
     return { ok: false, errors: check.errors }
   }
 
-  state.arrangements[seatIndex] = groups.map((g) => sortCardsDesc(g))
+  state.arrangements[seatIndex] = groups.map((g) => g.slice())
   state.players[seatIndex].ready = true
 
   const allReady = state.players.every((p, idx) => p.ready && state.arrangements[idx] !== null)
@@ -114,9 +120,9 @@ export function submitArrangement(state, seatIndex, groups) {
   }
 
   // Resolve full 4-trick deal
-  const leadSeat = (state.dealerSeat + 1) % 4
+  const leadSeat = (state.dealerSeat + 1) % count
   const resolved = resolveDeal(state.arrangements, leadSeat)
-  for (let s = 0; s < 4; s += 1) {
+  for (let s = 0; s < count; s += 1) {
     state.players[s].score += resolved.roundPoints[s]
   }
 
@@ -148,6 +154,7 @@ export function submitArrangement(state, seatIndex, groups) {
  * @param {number} viewerSeat
  */
 export function projectStateForSeat(state, viewerSeat) {
+  const count = state.players.length
   return {
     version: state.version,
     phase: state.phase,
@@ -163,10 +170,10 @@ export function projectStateForSeat(state, viewerSeat) {
       ready: p.ready,
       score: p.score,
     })),
-    myHand: viewerSeat >= 0 && viewerSeat < 4 ? state.hands[viewerSeat] : [],
+    myHand: viewerSeat >= 0 && viewerSeat < count ? state.hands[viewerSeat] : [],
     myArrangement:
-      viewerSeat >= 0 && viewerSeat < 4 ? state.arrangements[viewerSeat] : null,
-    // Revealed tricks are only exposed once all 4 seats locked in
+      viewerSeat >= 0 && viewerSeat < count ? state.arrangements[viewerSeat] : null,
+    // Revealed tricks are only exposed once all seated players locked in
     lastDeal: state.phase === 'revealing' || state.phase === 'game_over' ? state.lastDeal : null,
     winnerSeat: state.winnerSeat,
     tiedTopSeats: state.tiedTopSeats,

@@ -87,16 +87,20 @@ describe('evaluator', () => {
 })
 
 describe('rules & tie-breaking', () => {
-  it('rejects ascending group orders and accepts valid descending arrangements', () => {
-    const invalid = [
+  it('allows any 3-3-3-4 group order by default and checks strict order only when enabled', () => {
+    const unordered = [
       [c(2, 'S'), c(4, 'H'), c(7, 'D')],
       [c(14, 'S'), c(14, 'H'), c(14, 'D')],
       [c(8, 'C'), c(8, 'D'), c(3, 'S')],
       [c(5, 'S'), c(6, 'H'), c(9, 'D'), c(10, 'C')],
     ]
-    const check = validateArrangement(invalid)
-    expect(check.valid).toBe(false)
-    expect(check.invalidLinks[0]).toBe(true)
+    // Versatile default: no blocking or warnings on player group order
+    expect(validateArrangement(unordered).valid).toBe(true)
+
+    // Strict descending check remains available as an option
+    const strictCheck = validateArrangement(unordered, undefined, { enforceDescending: true })
+    expect(strictCheck.valid).toBe(false)
+    expect(strictCheck.invalidLinks[0]).toBe(true)
   })
 
   it('splits exact trick ties evenly with remainder to lead seat order', () => {
@@ -155,18 +159,40 @@ describe('ai, smart sort & engine', () => {
     for (let d = 0; d < 30; d += 1) {
       const hands = dealFourHands()
       const smart = smartSortHand(hands[0])
-      expect(validateArrangement(smart, hands[0]).valid).toBe(true)
+      expect(validateArrangement(smart, hands[0], { enforceDescending: true }).valid).toBe(true)
 
       const botAgg = arrangeBotHand(hands[1], 'aggressive')
-      expect(validateArrangement(botAgg, hands[1]).valid).toBe(true)
+      expect(validateArrangement(botAgg, hands[1], { enforceDescending: true }).valid).toBe(true)
 
       const botBal = arrangeBotHand(hands[2], 'balanced')
-      expect(validateArrangement(botBal, hands[2]).valid).toBe(true)
+      expect(validateArrangement(botBal, hands[2], { enforceDescending: true }).valid).toBe(true)
 
       const bot4 = arrangeBotHand(hands[3], 'balanced')
       const resolved = resolveDeal([smart, botAgg, botBal, bot4], d % 4)
       expect(resolved.totalPoints).toBe(DEAL_TOTAL_POINTS)
     }
+  })
+
+  it('deals hands in genuine unsorted random order', () => {
+    let sawUnsorted = false
+    for (let i = 0; i < 10; i += 1) {
+      const state = createMatchState([
+        { name: 'Alice', isBot: false },
+        { name: 'Bot 1', isBot: true },
+        { name: 'Bot 2', isBot: true },
+        { name: 'Bot 3', isBot: true },
+      ])
+      startNewDeal(state)
+      const ranks = state.hands[0].map((card) => card.rank)
+      for (let j = 1; j < ranks.length; j += 1) {
+        if (ranks[j] > ranks[j - 1]) {
+          sawUnsorted = true
+          break
+        }
+      }
+      if (sawUnsorted) break
+    }
+    expect(sawUnsorted).toBe(true)
   })
 
   it('hides opponents hands during arranging and resolves cleanly when all submit', () => {

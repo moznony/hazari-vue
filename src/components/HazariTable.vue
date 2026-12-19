@@ -1,11 +1,11 @@
 <template>
   <div class="table-wrap">
     <MatchScoreCard
-      :players="view.players"
+      :players="displayPlayers"
       :target-score="view.targetScore"
       :deal-number="view.dealNumber"
       :viewer-seat="view.viewerSeat"
-      :deltas="revealDone ? view.lastDeal?.roundPoints : null"
+      :deltas="showSummary ? view.lastDeal?.roundPoints : null"
       :show-ready="view.phase === 'arranging' && !isSolo"
     />
 
@@ -37,9 +37,10 @@
       </div>
 
       <div v-if="showLegend" class="glass legend-box">
-        <p><strong>Strongest → Weakest:</strong> Troy (3 of a kind) &gt; Colour Run &gt; Run &gt; Colour (Flush) &gt; Pair &gt; Indi (High Card).</p>
+        <p><strong>Default Hand Order:</strong> Troy (3 of a kind) &gt; Colour Run &gt; Run &gt; Colour (Flush) &gt; Pair &gt; Indi (High Card).</p>
         <p><strong>Run Order:</strong> <code>A-K-Q &gt; A-2-3 &gt; K-Q-J &gt; ... &gt; 4-3-2</code> (no wrap-around like K-A-2).</p>
-        <p><strong>Points:</strong> A, K, Q, J, 10 = <strong>10 pts</strong> · 2–9 = <strong>5 pts</strong> · <strong>360 pts</strong> per deal. Group 4 plays its best 3 cards for the trick, and all 4 cards count for points.</p>
+        <p><strong>Points:</strong> A, K, Q, J, 10 = <strong>10 pts</strong> · 2–9 = <strong>5 pts</strong> · <strong>360 pts</strong> per deal. Group 4 plays its best 3 cards for Trick 4, and all 4 cards count for points.</p>
+        <p><strong>Play Your Way:</strong> Hazari rules vary across states and countries — you can place any 3-3-3-4 grouping you choose with no order warnings or hints.</p>
       </div>
 
       <!-- Locked waiting view (multiplayer) -->
@@ -85,10 +86,7 @@
             <div class="group-head">
               <div>
                 <strong class="group-title">
-                  G{{ gIdx }}
-                  <span class="group-role">
-                    {{ gIdx === 1 ? 'Strongest' : gIdx === 4 ? 'Weakest' : '' }}
-                  </span>
+                  Group {{ gIdx }}
                 </strong>
                 <span class="group-count">
                   {{ groups[gIdx - 1].length }}/{{ GROUP_SIZES[gIdx - 1] }}
@@ -179,84 +177,149 @@
       </template>
     </section>
 
-    <!-- REVEALING & SUMMARY PHASE -->
+    <!-- REVEALING & SUMMARY PHASE (One group at a time, circulating turns) -->
     <section v-else-if="view.phase === 'revealing' && view.lastDeal" class="reveal-section">
       <div class="reveal-head">
         <div>
-          <h2>Deal {{ view.lastDeal.dealNumber }} Results</h2>
+          <h2>Deal {{ view.lastDeal.dealNumber }}</h2>
           <p class="reveal-sub">
-            {{
-              revealDone
-                ? `All 4 tricks resolved · ${view.lastDeal.totalPoints} total points distributed.`
-                : `Revealing Trick ${visibleTricks} of 4...`
-            }}
+            <template v-if="showSummary">
+              All 4 groups resolved · {{ view.lastDeal.totalPoints }} total points distributed.
+            </template>
+            <template v-else-if="activeTrick">
+              Group {{ currentTrickIdx + 1 }} of 4 ·
+              {{
+                trickComplete
+                  ? activeTrick.isTie
+                    ? 'Tie — points split!'
+                    : `${view.players[activeTrick.winnerSeats[0]].name} wins this group!`
+                  : `Revealing turn ${revealedTurns + 1} of ${seatCount} (${view.players[nextTurnSeat]?.name})...`
+              }}
+            </template>
           </p>
         </div>
 
-        <div v-if="!revealDone" class="reveal-controls">
-          <button type="button" class="btn-secondary compact" @click="advanceTrick">
-            Next
+        <div v-if="!showSummary && !trickComplete" class="reveal-controls">
+          <button type="button" class="btn-secondary compact" @click="revealNextSeat">
+            Flip Next
           </button>
-          <button type="button" class="btn-secondary compact" @click="skipReveal">
-            Skip All
+          <button type="button" class="btn-secondary compact" @click="revealAllSeats">
+            Show All {{ seatCount }}
           </button>
         </div>
       </div>
 
-      <div class="tricks-list">
-        <article
-          v-for="trick in view.lastDeal.tricks.slice(0, visibleTricks)"
-          :key="trick.round"
-          class="glass trick-card"
+      <!-- Step Tabs (review completed groups anytime) -->
+      <div class="step-pills" role="tablist" aria-label="Reveal progress">
+        <button
+          v-for="idx in 4"
+          :key="'step-' + idx"
+          type="button"
+          role="tab"
+          class="step-pill"
+          :class="{
+            active: !showSummary && currentTrickIdx === idx - 1,
+            done: idx - 1 < maxUnlockedTrick || (idx - 1 === maxUnlockedTrick && trickComplete),
+          }"
+          :aria-selected="!showSummary && currentTrickIdx === idx - 1"
+          :disabled="idx - 1 > maxUnlockedTrick"
+          @click="goToTrick(idx - 1)"
         >
-          <div class="trick-head">
-            <div class="trick-title-wrap">
-              <h3>Trick {{ trick.round + 1 }}</h3>
-              <span v-if="trick.isTie" class="tie-badge">TIE — Split</span>
-            </div>
-            <span class="pts-pill">{{ trick.trickPoints }} pts</span>
-          </div>
-
-          <div class="trick-seats">
-            <div
-              v-for="seatIdx in 4"
-              :key="seatIdx"
-              class="trick-seat"
-              :class="{ winner: trick.winnerSeats.includes(seatIdx - 1) }"
-            >
-              <div class="trick-seat-top">
-                <span class="trick-player">{{ view.players[seatIdx - 1].name }}</span>
-                <span v-if="trick.pointsAwarded[seatIdx - 1] > 0" class="won-pts">
-                  +{{ trick.pointsAwarded[seatIdx - 1] }}
-                </span>
-              </div>
-              <div class="trick-cards">
-                <PlayingCard
-                  v-for="card in trick.cardsBySeat[seatIdx - 1]"
-                  :key="card.id"
-                  :card="card"
-                  :small="true"
-                  :interactive="false"
-                  :highlight="
-                    trick.round === 3 &&
-                    trick.evaluations[seatIdx - 1].activeCardIds.includes(card.id)
-                  "
-                  :muted="
-                    trick.round === 3 &&
-                    !trick.evaluations[seatIdx - 1].activeCardIds.includes(card.id)
-                  "
-                />
-              </div>
-              <span class="trick-eval">
-                {{ trick.evaluations[seatIdx - 1].name }} · {{ trick.evaluations[seatIdx - 1].detail }}
-              </span>
-            </div>
-          </div>
-        </article>
+          Group {{ idx }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="step-pill"
+          :class="{ active: showSummary, done: summaryUnlocked }"
+          :aria-selected="showSummary"
+          :disabled="!summaryUnlocked"
+          @click="openSummary"
+        >
+          Summary
+        </button>
       </div>
 
-      <!-- Round Summary CTA -->
-      <div v-if="revealDone" class="glass summary-box">
+      <!-- Focused Single Group Card -->
+      <article
+        v-if="!showSummary && activeTrick"
+        :key="'trick-' + activeTrick.round"
+        class="glass trick-card focused-trick"
+      >
+        <div class="trick-head">
+          <div class="trick-title-wrap">
+            <h3>Group {{ activeTrick.round + 1 }}</h3>
+            <span class="lead-badge">
+              Starts: {{ view.players[activeTrick.leadSeat].name }}
+            </span>
+            <span v-if="trickComplete && activeTrick.isTie" class="tie-badge">TIE — Split</span>
+          </div>
+          <span class="pts-pill">
+            {{ trickComplete ? `${activeTrick.trickPoints} pts` : 'In play' }}
+          </span>
+        </div>
+
+        <div class="trick-seats">
+          <div
+            v-for="seat in displaySeats"
+            :key="seat.seatIdx"
+            class="trick-seat"
+            :class="{
+              revealed: seat.revealed,
+              'up-next': seat.upNext,
+              winner: seat.winner,
+            }"
+          >
+            <div class="trick-seat-top">
+              <div class="seat-label-row">
+                <span class="turn-order-pill">{{ seat.orderLabel }}</span>
+                <span class="trick-player">{{ seat.name }}</span>
+              </div>
+              <span class="seat-badge-slot" :class="seat.badgeClass">
+                {{ seat.badgeText }}
+              </span>
+            </div>
+
+            <div class="trick-cards">
+              <PlayingCard
+                v-for="card in seat.cards"
+                :key="card.id"
+                :card="card"
+                :face-down="!seat.revealed"
+                :small="true"
+                :interactive="false"
+                :highlight="seat.isFinalRoundComplete && seat.activeCardIds.includes(card.id)"
+                :muted="seat.isFinalRoundComplete && !seat.activeCardIds.includes(card.id)"
+              />
+            </div>
+
+            <span class="trick-eval">{{ seat.evalText }}</span>
+          </div>
+        </div>
+
+        <div v-if="trickComplete" class="trick-next-bar">
+          <button
+            v-if="currentTrickIdx < 3"
+            type="button"
+            class="btn-block"
+            @click="goToNextGroup"
+          >
+            Next Group (Group {{ currentTrickIdx + 2 }}) →
+          </button>
+          <button
+            v-else
+            type="button"
+            class="btn-block"
+            @click="openSummary"
+          >
+            See Deal Summary →
+          </button>
+        </div>
+      </article>
+
+      <!-- Round Summary -->
+      <div v-else-if="showSummary" class="glass summary-box">
+        <h3 class="summary-title">Deal {{ view.lastDeal.dealNumber }} Summary</h3>
         <div class="summary-grid">
           <div v-for="p in view.players" :key="p.seat" class="summary-item">
             <span>{{ p.name }}</span>
@@ -264,7 +327,9 @@
           </div>
         </div>
         <p class="summary-check">
-          Deal total check: <strong>{{ view.lastDeal.totalPoints }} / 360 pts</strong>
+          Deal total: <strong>{{ view.lastDeal.totalPoints }} pts</strong>
+          <span v-if="seatCount === 4"> (all 52 cards)</span>
+          <span v-else> ({{ seatCount * 13 }} cards dealt · {{ 52 - seatCount * 13 }} undealt)</span>
         </p>
 
         <button
@@ -332,7 +397,11 @@ const dragState = ref(null) // { card, source: -1 | 0..3 }
 const dragOverZone = ref(null) // null | -1 | 0..3
 const localError = ref('')
 
-const visibleTricks = ref(0)
+const currentTrickIdx = ref(0)
+const maxUnlockedTrick = ref(0)
+const revealedTurns = ref(0)
+const showSummary = ref(false)
+const summaryUnlocked = ref(false)
 let revealTimer = null
 
 const isSubmitted = computed(() => {
@@ -340,9 +409,98 @@ const isSubmitted = computed(() => {
   return Boolean(me?.ready)
 })
 
-const revealDone = computed(() => {
-  if (props.view.phase !== 'revealing' || !props.view.lastDeal) return false
-  return visibleTricks.value >= props.view.lastDeal.tricks.length
+const activeTrick = computed(() => {
+  if (!props.view.lastDeal) return null
+  return props.view.lastDeal.tricks[currentTrickIdx.value] || null
+})
+
+const seatCount = computed(() => props.view.players.length || 4)
+
+const turnOrder = computed(() => {
+  const count = seatCount.value
+  const lead = (activeTrick.value?.leadSeat ?? 0) % count
+  return Array.from({ length: count }, (_, offset) => (lead + offset) % count)
+})
+
+const trickComplete = computed(() => revealedTurns.value >= seatCount.value)
+const revealDone = computed(() => showSummary.value)
+
+const nextTurnSeat = computed(() => {
+  if (trickComplete.value) return -1
+  return turnOrder.value[revealedTurns.value] ?? -1
+})
+
+const ordinals = ['1st', '2nd', '3rd', '4th']
+const turnOrderPosition = (seatIdx) => {
+  const pos = turnOrder.value.indexOf(seatIdx)
+  return pos >= 0 ? ordinals[pos] : ''
+}
+
+const isSeatRevealed = (seatIdx) => {
+  const pos = turnOrder.value.indexOf(seatIdx)
+  return pos >= 0 && pos < revealedTurns.value
+}
+
+// Progressive scores during reveal so Table Standings never spoil future tricks
+const displayPlayers = computed(() => {
+  if (props.view.phase !== 'revealing' || !props.view.lastDeal || showSummary.value) {
+    return props.view.players
+  }
+
+  return props.view.players.map((p) => {
+    const preDealScore = p.score - (props.view.lastDeal.roundPoints[p.seat] || 0)
+    let earnedSoFar = 0
+    for (let r = 0; r < props.view.lastDeal.tricks.length; r += 1) {
+      if (r < currentTrickIdx.value || (r === currentTrickIdx.value && trickComplete.value)) {
+        earnedSoFar += props.view.lastDeal.tricks[r].pointsAwarded[p.seat] || 0
+      }
+    }
+    return { ...p, score: preDealScore + earnedSoFar }
+  })
+})
+
+const displaySeats = computed(() => {
+  const trick = activeTrick.value
+  if (!trick) return []
+
+  const done = trickComplete.value
+  return Array.from({ length: seatCount.value }, (_, seatIdx) => {
+    const revealed = isSeatRevealed(seatIdx)
+    const pts = trick.pointsAwarded[seatIdx] || 0
+    const ev = trick.evaluations[seatIdx]
+    const upNext = !done && seatIdx === nextTurnSeat.value
+    const winner = done && trick.winnerSeats.includes(seatIdx)
+
+    let badgeText = ''
+    let badgeClass = ''
+    if (done) {
+      if (pts > 0) {
+        badgeText = `+${pts}`
+        badgeClass = 'won-pts'
+      }
+    } else if (upNext) {
+      badgeText = 'Up next...'
+      badgeClass = 'turn-status'
+    } else if (!revealed) {
+      badgeText = 'Waiting'
+      badgeClass = 'turn-status muted'
+    }
+
+    return {
+      seatIdx,
+      name: props.view.players[seatIdx]?.name || `Player ${seatIdx + 1}`,
+      orderLabel: turnOrderPosition(seatIdx),
+      revealed,
+      upNext,
+      winner,
+      badgeText,
+      badgeClass,
+      evalText: revealed ? `${ev.name} · ${ev.detail}` : 'Hidden until turn',
+      cards: trick.cardsBySeat[seatIdx] || [],
+      isFinalRoundComplete: done && trick.round === 3,
+      activeCardIds: ev.activeCardIds || [],
+    }
+  })
 })
 
 const winnerName = computed(() =>
@@ -360,27 +518,68 @@ const clearRevealTimer = () => {
   }
 }
 
-const scheduleNextTrick = () => {
+const scheduleNextTurnFlip = () => {
   clearRevealTimer()
-  if (props.view.phase !== 'revealing' || !props.view.lastDeal) return
-  if (visibleTricks.value >= 4) return
+  if (props.view.phase !== 'revealing' || !activeTrick.value || showSummary.value) return
+  if (revealedTurns.value >= seatCount.value) {
+    if (currentTrickIdx.value === 3) summaryUnlocked.value = true
+    return
+  }
   revealTimer = setTimeout(() => {
-    visibleTricks.value += 1
-    scheduleNextTrick()
-  }, 1100)
+    revealedTurns.value += 1
+    scheduleNextTurnFlip()
+  }, 650)
 }
 
-const advanceTrick = () => {
+const revealNextSeat = () => {
   clearRevealTimer()
-  if (visibleTricks.value < 4) {
-    visibleTricks.value += 1
-    scheduleNextTrick()
+  if (revealedTurns.value < seatCount.value) {
+    revealedTurns.value += 1
+    scheduleNextTurnFlip()
   }
 }
 
-const skipReveal = () => {
+const revealAllSeats = () => {
   clearRevealTimer()
-  visibleTricks.value = 4
+  revealedTurns.value = seatCount.value
+  if (currentTrickIdx.value === 3) summaryUnlocked.value = true
+}
+
+const goToTrick = (idx) => {
+  if (idx < 0 || idx > maxUnlockedTrick.value) return
+  clearRevealTimer()
+  showSummary.value = false
+  currentTrickIdx.value = idx
+  // Already-visited earlier tricks show all seats immediately
+  if (idx < maxUnlockedTrick.value) {
+    revealedTurns.value = seatCount.value
+  } else if (revealedTurns.value < seatCount.value) {
+    scheduleNextTurnFlip()
+  }
+}
+
+const goToNextGroup = () => {
+  if (currentTrickIdx.value >= 3) {
+    openSummary()
+    return
+  }
+  clearRevealTimer()
+  showSummary.value = false
+  currentTrickIdx.value += 1
+  if (currentTrickIdx.value > maxUnlockedTrick.value) {
+    maxUnlockedTrick.value = currentTrickIdx.value
+    revealedTurns.value = 0
+    scheduleNextTurnFlip()
+  } else {
+    revealedTurns.value = seatCount.value
+  }
+}
+
+const openSummary = () => {
+  if (!summaryUnlocked.value && !(currentTrickIdx.value === 3 && trickComplete.value)) return
+  clearRevealTimer()
+  summaryUnlocked.value = true
+  showSummary.value = true
 }
 
 // Re-initialize tray in genuine dealt order when a new deal arrives
@@ -393,7 +592,11 @@ watch(
     localError.value = ''
     if (props.view.phase === 'arranging') {
       clearRevealTimer()
-      visibleTricks.value = 0
+      currentTrickIdx.value = 0
+      maxUnlockedTrick.value = 0
+      revealedTurns.value = 0
+      showSummary.value = false
+      summaryUnlocked.value = false
       if (props.view.myArrangement) {
         groups.value = props.view.myArrangement.map((g) => g.slice())
         tray.value = []
@@ -402,8 +605,12 @@ watch(
         groups.value = [[], [], [], []]
       }
     } else if (props.view.phase === 'revealing') {
-      visibleTricks.value = 1
-      scheduleNextTrick()
+      currentTrickIdx.value = 0
+      maxUnlockedTrick.value = 0
+      revealedTurns.value = 0
+      showSummary.value = false
+      summaryUnlocked.value = false
+      scheduleNextTurnFlip()
     } else {
       clearRevealTimer()
     }
@@ -552,10 +759,9 @@ const resetToTray = () => {
 
 const handleSubmit = () => {
   localError.value = ''
-  const check = validateArrangement(groups.value, props.view.myHand)
+  const check = validateArrangement(groups.value, props.view.myHand, { enforceDescending: false })
   if (!check.valid) {
-    localError.value =
-      'Invalid order — in Hazari, groups must be ordered from Strongest (G1) to Weakest (G4).'
+    localError.value = check.errors[0] || 'Place all 13 cards into the 4 groups (3-3-3-4).'
     return
   }
   emit('submit-hand', groups.value.map((g) => g.slice()))
@@ -804,11 +1010,46 @@ const handleSubmit = () => {
   color: #86efac;
 }
 
-.tricks-list {
+.step-pills {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 12px;
+}
+
+.step-pill {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-subtle);
+  border: 1px solid var(--border);
+}
+
+.step-pill.done {
+  color: var(--text);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.step-pill.active {
+  background: var(--accent-soft);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.focused-trick {
+  margin-top: 12px;
+}
+
+.lead-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #bfdbfe;
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 .trick-card {
@@ -817,13 +1058,16 @@ const handleSubmit = () => {
 
 .trick-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
 .trick-title-wrap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -849,15 +1093,73 @@ const handleSubmit = () => {
 }
 
 .trick-seat {
-  padding: 10px;
+  padding: 11px;
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(148, 163, 184, 0.12);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.trick-seat.up-next {
+  border-color: rgba(59, 130, 246, 0.5);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.trick-seat.revealed {
+  animation: seatFlipIn 0.22s ease-out;
 }
 
 .trick-seat.winner {
   background: var(--accent-soft);
-  border-color: rgba(34, 197, 94, 0.4);
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+@keyframes seatFlipIn {
+  from {
+    opacity: 0.7;
+    transform: translateY(3px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.seat-label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.turn-order-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.turn-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: #93c5fd;
+}
+
+.turn-status.muted {
+  color: var(--text-subtle);
+  font-weight: 500;
+}
+
+.trick-next-bar {
+  margin-top: 14px;
+}
+
+.summary-title {
+  font-size: 17px;
+  margin-bottom: 12px;
 }
 
 .trick-seat-top {

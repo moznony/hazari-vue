@@ -1,7 +1,5 @@
 import { randomInt, ROOM_CODE_ALPHABET } from '../src/game/deck.js'
-import { arrangeBotHand } from '../src/game/ai.js'
 import {
-  BOT_PROFILES,
   createMatchState,
   projectStateForSeat,
   startNewDeal,
@@ -24,7 +22,8 @@ function createToken() {
 }
 
 /**
- * Framework-free authoritative room state machine.
+ * Framework-free authoritative room state machine for real human friends ONLY (no bots).
+ * Supports 2, 3, or 4 friends (each dealt 13 random cards; leftover cards stay undealt).
  * Runs identically inside Node `ws` server AND Cloudflare Durable Objects.
  */
 export class HazariRoomCore {
@@ -44,6 +43,18 @@ export class HazariRoomCore {
     /** @type {Array<{ id: string, seat: number | null, sender: string, text: string, kind: 'chat' | 'system', time: number }>} */
     this.messages = []
     this.match = null
+  }
+
+  touch() {
+    this.lastActivityAt = Date.now()
+  }
+
+  isEmpty() {
+    return this.humans.length === 0
+  }
+
+  hasConnectedHumans() {
+    return this.humans.some((h) => h.connected)
   }
 
   addSystemMessage(text) {
@@ -86,18 +97,6 @@ export class HazariRoomCore {
     return { ok: true }
   }
 
-  touch() {
-    this.lastActivityAt = Date.now()
-  }
-
-  isEmpty() {
-    return this.humans.length === 0
-  }
-
-  hasConnectedHumans() {
-    return this.humans.some((h) => h.connected)
-  }
-
   /**
    * Create/initialize this room with the host.
    * @param {{ name: string, maxHumans?: number, targetScore?: number, token?: string }} opts
@@ -116,7 +115,7 @@ export class HazariRoomCore {
 
     const token = typeof opts.token === 'string' && opts.token.length >= 8 ? opts.token : createToken()
     this.humans = [{ seat: 0, name: cleanName, token, connected: true }]
-    this.addSystemMessage(`${cleanName} created room ${this.code}.`)
+    this.addSystemMessage(`${cleanName} created room ${this.code} (${cap} players).`)
     return { ok: true, seat: 0, token }
   }
 
@@ -161,7 +160,7 @@ export class HazariRoomCore {
       return {
         ok: false,
         code: 'ROOM_FULL',
-        message: `This table is full (${this.humans.length}/${this.maxHumans}).`,
+        message: `This room is full (${this.humans.length}/${this.maxHumans}).`,
         maxHumans: this.maxHumans,
         occupiedHumans: this.humans.length,
       }
@@ -169,7 +168,7 @@ export class HazariRoomCore {
 
     const usedSeats = new Set(this.humans.map((h) => h.seat))
     let seat = 0
-    while (usedSeats.has(seat) && seat < 4) seat += 1
+    while (usedSeats.has(seat) && seat < this.maxHumans) seat += 1
 
     const cleanName = String(opts.name || `Player ${seat + 1}`).trim().slice(0, 24) || `Player ${seat + 1}`
     const token = createToken()
@@ -190,45 +189,41 @@ export class HazariRoomCore {
 
   updateMaxHumans(seat, nextMax) {
     this.touch()
-    if (seat !== this.hostSeat) return { ok: false, message: 'Only the host can change table size.' }
+    if (seat !== this.hostSeat) return { ok: false, message: 'Only the host can change room size.' }
     if (this.status !== 'lobby') return { ok: false, message: 'Game has already started.' }
     const cap = Math.min(4, Math.max(2, Number(nextMax) || 4))
     if (cap < this.humans.length) {
-      return { ok: false, message: `Already have ${this.humans.length} players in the lobby.` }
+      return { ok: false, message: `Already have ${this.humans.length} players in the room.` }
     }
     this.maxHumans = cap
     return { ok: true }
   }
 
+  /**
+   * Start a human-only game (requires at least 2 real friends; zero bots added).
+   */
   startGame(seat) {
     this.touch()
     if (seat !== this.hostSeat) return { ok: false, message: 'Only the host can start the game.' }
-    if (this.humans.length === 0) return { ok: false, message: 'No players in room.' }
-
-    let botIdx = 0
-    const seats = []
-    for (let i = 0; i < 4; i += 1) {
-      const human = this.humans.find((h) => h.seat === i)
-      if (human) {
-        seats.push({ name: human.name, isBot: false })
-      } else {
-        const profile = BOT_PROFILES[botIdx % BOT_PROFILES.length]
-        botIdx += 1
-        seats.push({
-          name: profile.name,
-          isBot: true,
-          botStyle: profile.botStyle,
-        })
-      }
+    if (this.humans.length < 2) {
+      return { ok: false, message: 'Wait for at least 2 friends to join before dealing.' }
     }
 
+    const orderedHumans = this.humans.slice().sort((a, b) => a.seat - b.seat)
+    // Re-index human seats densely (0..N-1) so match arrays align cleanly
+    const seats = orderedHumans.map((h, idx) => {
+      h.seat = idx
+      return { name: h.name, isBot: false }
+    })
+    this.hostSeat = orderedHumans.find((h) => h.seat === 0)?.seat ?? 0
+
     this.match = createMatchState(seats, { targetScore: this.targetScore })
-    for (const h of this.humans) {
+    for (const h of orderedHumans) {
       this.match.players[h.seat].connected = h.connected
     }
     startNewDeal(this.match)
     this.status = 'playing'
-    this.addSystemMessage(`Deal 1 started (${this.humans.length} human${this.humans.length === 1 ? '' : 's'} + ${4 - this.humans.length} bot${4 - this.humans.length === 1 ? '' : 's'}).`)
+    this.addSystemMessage(`Deal 1 started (${orderedHumans.length} players, no bots).`)
     return { ok: true }
   }
 
@@ -239,28 +234,12 @@ export class HazariRoomCore {
     if (res.ok) {
       const player = this.match.players[seat]
       if (res.dealResolved) {
-        this.addSystemMessage(`All 4 players locked in — Deal ${this.match.dealNumber} revealed!`)
+        this.addSystemMessage(`Everyone locked in — Deal ${this.match.dealNumber} is ready to reveal!`)
       } else if (player) {
         this.addSystemMessage(`${player.name} locked in their cards.`)
       }
     }
     return res
-  }
-
-  /**
-   * Allow the host to replace a disconnected player's remaining turn with a bot move
-   * so the rest of the room isn't stalled.
-   */
-  autoPlayDisconnectedSeat(callerSeat, targetSeat) {
-    this.touch()
-    if (callerSeat !== this.hostSeat) return { ok: false, message: 'Only the host can do this.' }
-    if (!this.match || this.match.phase !== 'arranging') return { ok: false, message: 'Not arranging.' }
-    const player = this.match.players[targetSeat]
-    if (!player || player.isBot || player.connected || player.ready) {
-      return { ok: false, message: 'Seat cannot be auto-played.' }
-    }
-    const groups = arrangeBotHand(this.match.hands[targetSeat], 'balanced')
-    return submitArrangement(this.match, targetSeat, groups)
   }
 
   nextDeal(seat) {
@@ -274,13 +253,13 @@ export class HazariRoomCore {
     }
 
     startNewDeal(this.match)
+    this.addSystemMessage(`Deal ${this.match.dealNumber} dealt.`)
     return { ok: true }
   }
 
   rematch(seat) {
     this.touch()
     if (seat !== this.hostSeat) return { ok: false, message: 'Only the host can start a rematch.' }
-    if (!this.match) return this.startGame(seat)
     return this.startGame(seat)
   }
 
@@ -290,7 +269,7 @@ export class HazariRoomCore {
    */
   projectForSeat(viewerSeat) {
     const lobbySeats = []
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < this.maxHumans; i += 1) {
       const human = this.humans.find((h) => h.seat === i)
       if (human) {
         lobbySeats.push({
@@ -300,20 +279,12 @@ export class HazariRoomCore {
           connected: human.connected,
           isHost: i === this.hostSeat,
         })
-      } else if (i < this.maxHumans) {
+      } else {
         lobbySeats.push({
           seat: i,
           type: 'open',
           name: 'Waiting for friend...',
           connected: false,
-          isHost: false,
-        })
-      } else {
-        lobbySeats.push({
-          seat: i,
-          type: 'bot',
-          name: 'Bot (Auto-fill)',
-          connected: true,
           isHost: false,
         })
       }

@@ -214,7 +214,6 @@ export function useRoomClient() {
   const setMaxHumans = (maxHumans) => sendPayload({ type: 'SET_MAX_HUMANS', maxHumans })
   const startGame = () => sendPayload({ type: 'START_GAME' })
   const submitHand = (groups) => sendPayload({ type: 'SUBMIT_HAND', groups })
-  const autoPlaySeat = (targetSeat) => sendPayload({ type: 'AUTO_PLAY_SEAT', targetSeat })
   const nextDeal = () => sendPayload({ type: 'NEXT_DEAL' })
   const rematch = () => sendPayload({ type: 'REMATCH' })
   const sendChat = (text) => sendPayload({ type: 'CHAT_MESSAGE', text })
@@ -249,7 +248,6 @@ export function useRoomClient() {
     setMaxHumans,
     startGame,
     submitHand,
-    autoPlaySeat,
     nextDeal,
     rematch,
     sendChat,

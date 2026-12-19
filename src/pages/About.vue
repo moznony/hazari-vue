@@ -15,7 +15,7 @@
       <ul>
         <li><strong>Score Tracker (/):</strong> Instant setup for 2+ players with local auto-save, live rankings, and undo history.</li>
         <li><strong>Solo Play (/play):</strong> Play classic 4-player 52-card Hazari against 3 AI bots using unbiased <code>crypto</code> shuffling.</li>
-        <li><strong>Friend Rooms (/room):</strong> Create a 6-character token room for 2–4 friends; open seats auto-fill with AI bots so nobody waits.</li>
+        <li><strong>Friend Rooms (/room):</strong> Create a 6-character token room with group chat for 2–4 real friends — no bots.</li>
         <li><strong>Private by Design:</strong> Score tracker and solo matches stay strictly in your browser's local storage.</li>
       </ul>
 

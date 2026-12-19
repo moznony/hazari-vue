@@ -4,13 +4,13 @@
       <div>
         <h1>{{ roomState ? `Room ${roomState.code}` : routeCode ? `Join Room ${routeCode}` : 'Friend Rooms' }}</h1>
         <p v-if="roomState">
-          Private group chat &amp; randomized Hazari table ({{ roomState.occupiedHumans }}/{{ roomState.maxHumans }} friends).
+          Private group chat &amp; real-player Hazari table — no bots ({{ roomState.occupiedHumans }}/{{ roomState.maxHumans }} friends).
         </p>
         <p v-else-if="routeCode">
           Enter your name to join this private group and receive your own 13 cards.
         </p>
         <p v-else>
-          Create a private group room with a unique invite link, group chat, and fair card deals.
+          Create a private group room with a unique invite link, group chat, and real friends only (no bots).
         </p>
       </div>
       <button
@@ -41,8 +41,8 @@
 
     <!-- Room Full State (Never a dead end!) -->
     <div v-else-if="errorCode === 'ROOM_FULL'" class="glass notice-card">
-      <h2>This Table Is Full ({{ fullInfo?.occupiedHumans }}/{{ fullInfo?.maxHumans }})</h2>
-      <p>All invited seats for room <strong>{{ routeCode }}</strong> are already taken.</p>
+      <h2>This Room Is Full ({{ fullInfo?.occupiedHumans }}/{{ fullInfo?.maxHumans }})</h2>
+      <p>All seats for room <strong>{{ routeCode }}</strong> are already taken.</p>
       <div class="notice-actions">
         <button type="button" @click="resetToLobbyForms">Create Your Own Room</button>
         <router-link to="/play" class="cta-secondary">Play Solo vs 3 Bots</router-link>
@@ -84,28 +84,30 @@
           so friends' phones on the same Wi-Fi can join.
         </p>
 
-        <!-- Host Player Count Selector -->
+        <!-- Host Room Size Selector -->
         <div v-if="isHost" class="host-controls">
-          <span class="control-label">Group size (human seats):</span>
-          <div class="seat-picker">
+          <span class="control-label">Room size (real friends only — no bots):</span>
+          <div class="pill-group" role="radiogroup" aria-label="Room size">
             <button
               v-for="n in [2, 3, 4]"
               :key="n"
               type="button"
-              class="seat-opt"
+              role="radio"
+              :aria-checked="roomState.maxHumans === n"
+              class="pill-option"
               :class="{ active: roomState.maxHumans === n }"
               :disabled="n < roomState.occupiedHumans"
               @click="setMaxHumans(n)"
             >
-              {{ n }} Players
+              {{ n }} Friends
             </button>
           </div>
           <span class="control-note">
-            Unfilled seats auto-fill with AI bots so classic 4-player Hazari stays fair.
+            Each friend gets 13 random cards ({{ roomState.maxHumans === 4 ? 'all 52 dealt' : `${roomState.maxHumans * 13} dealt, ${52 - roomState.maxHumans * 13} undealt` }}).
           </span>
         </div>
 
-        <!-- 4 Seat Cards -->
+        <!-- Real Player Seat Cards (No Bots!) -->
         <div class="lobby-seats">
           <div
             v-for="s in roomState.lobbySeats"
@@ -118,8 +120,7 @@
             <div class="seat-badges">
               <span v-if="s.isHost" class="mini-badge host">Host</span>
               <span v-if="s.seat === roomState.viewerSeat" class="mini-badge you">You</span>
-              <span v-if="s.type === 'bot'" class="mini-badge bot">AI Auto-fill</span>
-              <span v-else-if="s.type === 'open'" class="mini-badge open">Open</span>
+              <span v-if="s.type === 'open'" class="mini-badge open">Open</span>
               <span v-else-if="!s.connected" class="mini-badge off">Reconnecting</span>
             </div>
           </div>
@@ -131,9 +132,14 @@
           v-if="isHost"
           type="button"
           class="btn-block start-btn"
+          :disabled="roomState.occupiedHumans < 2"
           @click="startGame"
         >
-          Deal Random Cards ({{ roomState.occupiedHumans }} Human{{ roomState.occupiedHumans === 1 ? '' : 's' }} + {{ 4 - roomState.occupiedHumans }} Bot{{ 4 - roomState.occupiedHumans === 1 ? '' : 's' }})
+          {{
+            roomState.occupiedHumans < 2
+              ? 'Waiting for at least 1 more friend to join...'
+              : `Deal Random Cards (${roomState.occupiedHumans} Friends)`
+          }}
         </button>
         <p v-else class="guest-wait">
           Waiting for the host to deal the cards...
@@ -152,31 +158,20 @@
     <section v-else-if="roomState && roomState.match" class="room-game">
       <div class="room-bar">
         <span class="room-bar-code">Invite code: <strong>{{ roomState.code }}</strong></span>
-        <div class="room-bar-actions">
-          <button type="button" class="btn-secondary compact" @click="copyInvite">
-            {{ copied ? 'Copied!' : 'Copy Invite Link' }}
-          </button>
-        </div>
+        <button type="button" class="btn-secondary compact" @click="copyInvite">
+          {{ copied ? 'Copied!' : 'Copy Invite Link' }}
+        </button>
       </div>
 
-      <!-- Disconnected Player Host Override -->
+      <!-- Disconnected Player Status (No bot takeover!) -->
       <div
-        v-if="isHost && disconnectedPendingSeats.length"
+        v-if="disconnectedPlayers.length"
         class="disconnect-banner"
         role="status"
       >
         <span>
-          {{ disconnectedPendingSeats.map((p) => p.name).join(', ') }} disconnected.
+          Waiting for <strong>{{ disconnectedPlayers.map((p) => p.name).join(', ') }}</strong> to reconnect...
         </span>
-        <button
-          v-for="p in disconnectedPendingSeats"
-          :key="p.seat"
-          type="button"
-          class="btn-warning-ghost compact"
-          @click="autoPlaySeat(p.seat)"
-        >
-          Let Bot Play for {{ p.name }}
-        </button>
       </div>
 
       <HazariTable
@@ -239,11 +234,11 @@
       </form>
     </div>
 
-    <!-- Create / Join Forms -->
+    <!-- Create / Join Forms (Sleek Pill Pickers — Zero Ugly OS Dropdowns!) -->
     <div v-else class="forms-grid">
       <form class="glass room-form" @submit.prevent="onCreate">
         <h2>Create a Group Room</h2>
-        <p class="form-sub">Pick how many friends can join and get a unique invite token &amp; link.</p>
+        <p class="form-sub">Real friends only — no bots. Pick room size and share the invite link.</p>
 
         <div class="field">
           <label for="create-name">Your Name</label>
@@ -258,24 +253,49 @@
         </div>
 
         <div class="field">
-          <label for="create-max-humans">Number of Friends (Seats)</label>
-          <select id="create-max-humans" v-model.number="createMaxHumans" name="max_humans" class="select-field">
-            <option :value="2">2 Friends (+ 2 AI Bots)</option>
-            <option :value="3">3 Friends (+ 1 AI Bot)</option>
-            <option :value="4">4 Friends (Full Table)</option>
-          </select>
+          <span class="field-label" id="room-size-label">Number of Friends</span>
+          <div class="pill-group" role="radiogroup" aria-labelledby="room-size-label">
+            <button
+              v-for="n in [2, 3, 4]"
+              :key="'size-' + n"
+              type="button"
+              role="radio"
+              :aria-checked="createMaxHumans === n"
+              class="pill-option"
+              :class="{ active: createMaxHumans === n }"
+              @click="createMaxHumans = n"
+            >
+              {{ n }} Friends
+            </button>
+          </div>
+          <span class="field-hint">
+            {{
+              createMaxHumans === 4
+                ? 'Full 52-card deal (13 cards each).'
+                : `${createMaxHumans * 13} cards dealt (13 each), ${52 - createMaxHumans * 13} left undealt.`
+            }}
+          </span>
         </div>
 
         <div class="field">
-          <label for="create-target">Winning Score</label>
-          <select id="create-target" v-model.number="createTarget" name="target_score" class="select-field">
-            <option :value="500">500 pts (Quick)</option>
-            <option :value="1000">1,000 pts (Classic Hazari)</option>
-            <option :value="1500">1,500 pts (Long)</option>
-          </select>
+          <span class="field-label" id="target-score-label">Winning Score</span>
+          <div class="pill-group" role="radiogroup" aria-labelledby="target-score-label">
+            <button
+              v-for="opt in targetOptions"
+              :key="opt.value"
+              type="button"
+              role="radio"
+              :aria-checked="createTarget === opt.value"
+              class="pill-option"
+              :class="{ active: createTarget === opt.value }"
+              @click="createTarget = opt.value"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
         </div>
 
-        <button type="submit" class="btn-block" :disabled="status === 'connecting'">
+        <button type="submit" class="btn-block create-btn" :disabled="status === 'connecting'">
           {{ status === 'connecting' ? 'Creating...' : 'Create Room & Get Link' }}
         </button>
       </form>
@@ -333,6 +353,12 @@ import { getSavedRoomToken, useRoomClient } from '../composables/useRoomClient.j
 const route = useRoute()
 const router = useRouter()
 
+const targetOptions = [
+  { value: 500, label: '500 pts' },
+  { value: 1000, label: '1,000 pts' },
+  { value: 1500, label: '1,500 pts' },
+]
+
 const {
   status,
   errorCode,
@@ -346,7 +372,6 @@ const {
   setMaxHumans,
   startGame,
   submitHand,
-  autoPlaySeat,
   nextDeal,
   rematch,
   sendChat,
@@ -392,10 +417,10 @@ const whatsappShareUrl = computed(() => {
   return `https://wa.me/?text=${text}`
 })
 
-const disconnectedPendingSeats = computed(() => {
+const disconnectedPlayers = computed(() => {
   const match = roomState.value?.match
-  if (!match || match.phase !== 'arranging') return []
-  return match.players.filter((p) => !p.isBot && !p.connected && !p.ready)
+  if (!match) return []
+  return match.players.filter((p) => !p.connected)
 })
 
 watch(roomCode, (code) => {
@@ -404,7 +429,6 @@ watch(roomCode, (code) => {
   }
 })
 
-// Keep tab title accurately reflecting the room state
 watch(
   [() => roomState.value?.code, routeCode],
   ([activeCode, urlCode]) => {
@@ -448,7 +472,6 @@ const onJoin = () => {
   joinRoom({ code, name: joinName.value.trim() || 'Player' })
 }
 
-// Works on BOTH HTTPS and plain-HTTP home Wi-Fi LAN URLs
 const copyInvite = async () => {
   const text = inviteUrl.value
   if (!text) return
@@ -484,7 +507,7 @@ const nativeShare = async () => {
       url: inviteUrl.value,
     })
   } catch {
-    // User cancelled share dialog
+    // Cancelled
   }
 }
 
@@ -615,25 +638,65 @@ const handleLeave = () => {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 7px;
+  margin-bottom: 14px;
 }
 
-.field label {
+.field label,
+.field-label {
   font-size: 13px;
   font-weight: 500;
   color: #cbd5e1;
 }
 
-.select-field {
-  width: 100%;
-  padding: 12px 14px;
+.field-hint {
+  font-size: 11.5px;
+  color: var(--text-subtle);
+}
+
+/* Sleek segmented pill pickers (replaces native OS dropdowns) */
+.pill-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
   border-radius: var(--radius-md);
+  background: rgba(2, 6, 23, 0.55);
   border: 1px solid var(--border);
-  background: #0f172a;
+}
+
+.pill-option {
+  padding: 9px 8px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pill-option:hover:not(:disabled) {
   color: var(--text);
-  font-family: inherit;
-  font-size: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  transform: none;
+}
+
+.pill-option.active {
+  color: #032116;
+  background: linear-gradient(135deg, #22c55e, #10b981);
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.pill-option.active:hover:not(:disabled) {
+  color: #032116;
+  background: linear-gradient(135deg, #22c55e, #10b981);
+}
+
+.create-btn {
+  margin-top: 4px;
 }
 
 .code-input {
@@ -801,26 +864,6 @@ const handleLeave = () => {
   font-weight: 600;
 }
 
-.seat-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.seat-opt {
-  padding: 7px 14px;
-  font-size: 13px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-
-.seat-opt.active {
-  background: var(--accent-soft);
-  color: #86efac;
-  border-color: rgba(34, 197, 94, 0.45);
-}
-
 .control-note {
   font-size: 12px;
   color: var(--text-muted);
@@ -879,11 +922,6 @@ const handleLeave = () => {
   color: #93c5fd;
 }
 
-.mini-badge.bot {
-  background: rgba(148, 163, 184, 0.16);
-  color: #cbd5e1;
-}
-
 .mini-badge.open {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-muted);
@@ -915,11 +953,6 @@ const handleLeave = () => {
 }
 
 .disconnect-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
   background: rgba(245, 158, 11, 0.14);

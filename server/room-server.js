@@ -136,13 +136,6 @@ wss.on('connection', (ws) => {
       return
     }
 
-    if (msg.type === 'AUTO_PLAY_SEAT') {
-      const res = entry.room.autoPlayDisconnectedSeat(session.seat, Number(msg.targetSeat))
-      if (!res.ok) send(ws, { type: 'ERROR', message: res.message })
-      else broadcastRoom(entry)
-      return
-    }
-
     if (msg.type === 'NEXT_DEAL') {
       const res = entry.room.nextDeal(session.seat)
       if (!res.ok) send(ws, { type: 'ERROR', message: res.message })

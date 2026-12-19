@@ -121,10 +121,6 @@ export class HazariRoomDO {
         const res = this.room.submitHand(seat, msg.groups)
         if (!res.ok) send({ type: 'SUBMIT_ERROR', errors: res.errors || ['Invalid hand.'] })
         else this.broadcast()
-      } else if (msg.type === 'AUTO_PLAY_SEAT') {
-        const res = this.room.autoPlayDisconnectedSeat(seat, Number(msg.targetSeat))
-        if (!res.ok) send({ type: 'ERROR', message: res.message })
-        else this.broadcast()
       } else if (msg.type === 'NEXT_DEAL') {
         const res = this.room.nextDeal(seat)
         if (!res.ok) send({ type: 'ERROR', message: res.message })
