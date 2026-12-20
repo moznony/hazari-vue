@@ -21,8 +21,8 @@
     <form v-if="!view" class="glass solo-setup" @submit.prevent="onStart">
       <h2>Start Solo Match</h2>
       <p class="setup-desc">
-        Play against <strong>Riya</strong>, <strong>Kabir</strong>, and <strong>Meera</strong>
-        (AI bots with slightly different strategies). Progress auto-saves in your browser.
+        Play against 3 randomized AI opponents rotated each match from our player roster.
+        Progress auto-saves in your browser.
       </p>
 
       <div class="field">

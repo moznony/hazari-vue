@@ -2,12 +2,32 @@ import { ref, computed } from 'vue'
 import {
   BOT_PROFILES,
   createMatchState,
+  pickRandomBots,
   projectStateForSeat,
   startNewDeal,
   submitArrangement,
 } from '../game/engine.js'
 
 const STORAGE_KEY = 'hazari_play_v1'
+const RECENT_BOTS_KEY = 'hazari_recent_bots_v1'
+
+function loadRecentBots() {
+  try {
+    const raw = localStorage.getItem(RECENT_BOTS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function saveRecentBots(names) {
+  try {
+    localStorage.setItem(RECENT_BOTS_KEY, JSON.stringify(names))
+  } catch {
+    // Ignore storage failures in private mode
+  }
+}
 
 export function usePlayMatch() {
   const rawState = ref(null)
@@ -49,11 +69,18 @@ export function usePlayMatch() {
   const startMatch = (name = 'You') => {
     const clean = name.trim() || 'You'
     playerName.value = clean
+
+    // Rotate through the full shuffled bot roster without repeating recent opponents
+    let recent = loadRecentBots()
+    if (BOT_PROFILES.length - recent.length < 3) {
+      recent = []
+    }
+    const chosenBots = pickRandomBots(3, recent)
+    saveRecentBots([...recent, ...chosenBots.map((b) => b.name)])
+
     const state = createMatchState([
       { name: clean, isBot: false },
-      { name: BOT_PROFILES[0].name, isBot: true, botStyle: BOT_PROFILES[0].botStyle },
-      { name: BOT_PROFILES[1].name, isBot: true, botStyle: BOT_PROFILES[1].botStyle },
-      { name: BOT_PROFILES[2].name, isBot: true, botStyle: BOT_PROFILES[2].botStyle },
+      ...chosenBots.map((b) => ({ name: b.name, isBot: true, botStyle: b.botStyle })),
     ])
     startNewDeal(state)
     rawState.value = state

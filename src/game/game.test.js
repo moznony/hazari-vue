@@ -3,7 +3,7 @@ import { createDeck, dealFourHands, generateRoomCode, ROOM_CODE_ALPHABET } from 
 import { compareEvaluations, evaluateGroup, evaluateThreeCards, HAND_TIERS } from './evaluator.js'
 import { checkMatchWinner, DEAL_TOTAL_POINTS, resolveDeal, resolveTrick, validateArrangement } from './rules.js'
 import { arrangeBotHand, smartSortHand } from './ai.js'
-import { BOT_PROFILES, createMatchState, projectStateForSeat, startNewDeal, submitArrangement } from './engine.js'
+import { BOT_PROFILES, createMatchState, pickRandomBots, projectStateForSeat, startNewDeal, submitArrangement } from './engine.js'
 
 const c = (rank, suit) => {
   const labels = { 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }
@@ -193,6 +193,38 @@ describe('ai, smart sort & engine', () => {
       if (sawUnsorted) break
     }
     expect(sawUnsorted).toBe(true)
+  })
+
+  it('excludes Kabir and Meera, includes new roster, and rotates bots', () => {
+    const names = BOT_PROFILES.map((b) => b.name)
+    expect(names.some((n) => /Kabir|Meera/i.test(n))).toBe(false)
+    for (const expected of [
+      'Pansy (Bot)',
+      'Pooja (Bot)',
+      'Helina (Bot)',
+      'Gemsri (Bot)',
+      'Songina (Bot)',
+      'MithiNarzary (Bot)',
+      'Ollee (Bot)',
+      'Monalisha (Bot)',
+      'SandriMwkhang (Bot)',
+      'Fuji (Bot)',
+      'Jennifer (Bot)',
+      'Alari (Bot)',
+      'Leena (Bot)',
+    ]) {
+      expect(names).toContain(expected)
+    }
+
+    const round1 = pickRandomBots(3, [])
+    expect(round1).toHaveLength(3)
+    expect(new Set(round1.map((b) => b.name)).size).toBe(3)
+
+    const round2 = pickRandomBots(3, round1.map((b) => b.name))
+    expect(round2).toHaveLength(3)
+    for (const bot of round2) {
+      expect(round1.map((b) => b.name)).not.toContain(bot.name)
+    }
   })
 
   it('hides opponents hands during arranging and resolves cleanly when all submit', () => {

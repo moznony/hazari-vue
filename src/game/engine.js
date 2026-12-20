@@ -1,4 +1,4 @@
-import { dealHands } from './deck.js'
+import { dealHands, shuffle } from './deck.js'
 import { arrangeBotHand } from './ai.js'
 import { checkMatchWinner, resolveDeal, TARGET_SCORE, validateArrangement } from './rules.js'
 
@@ -18,10 +18,36 @@ import { checkMatchWinner, resolveDeal, TARGET_SCORE, validateArrangement } from
 
 export const BOT_PROFILES = [
   { name: 'Riya (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'Kabir (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'Meera (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
   { name: 'Dev (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Pansy (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Pooja (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Helina (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Gemsri (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Songina (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'MithiNarzary (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Ollee (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Monalisha (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'SandriMwkhang (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Fuji (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Jennifer (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Alari (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Leena (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
 ]
+
+/**
+ * Pick `count` unique random bots, rotating away from `excludeNames`
+ * so back-to-back matches feature fresh opponents until the roster cycles.
+ * @param {number} [count]
+ * @param {string[]} [excludeNames]
+ * @param {(maxExclusive: number) => number} [rng]
+ * @returns {Array<{ name: string, botStyle: BotStyle }>}
+ */
+export function pickRandomBots(count = 3, excludeNames = [], rng) {
+  const excluded = new Set(excludeNames)
+  const freshPool = BOT_PROFILES.filter((b) => !excluded.has(b.name))
+  const pool = freshPool.length >= count ? freshPool : BOT_PROFILES
+  return shuffle(pool, rng).slice(0, count)
+}
 
 /**
  * Create a fresh 2–4 seat Hazari match state.
