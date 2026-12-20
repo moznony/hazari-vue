@@ -44,7 +44,22 @@
         These terms may be updated from time to time without prior notice.
       </p>
 
-      <p class="meta-date">Last updated: December 2026</p>
+      <p class="meta-date">
+        Last updated: December 20, 2026 ·
+        <router-link to="/privacy">Privacy Policy</router-link> ·
+        <router-link to="/contact">Contact</router-link>
+      </p>
     </div>
   </div>
 </template>
+
+<style scoped>
+.legal-card a {
+  color: #4ade80;
+  text-decoration: none;
+}
+
+.legal-card a:hover {
+  text-decoration: underline;
+}
+</style>

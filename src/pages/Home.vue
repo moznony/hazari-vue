@@ -58,6 +58,36 @@
       </form>
 
       <DisclaimerBanner compact class="home-disclaimer" />
+
+      <!-- Below-the-fold Editorial Guide & Quick FAQ (adds real value for new players & search/AdSense reviewers) -->
+      <article class="glass home-guide">
+        <h2>What Is Hazari (1000)?</h2>
+        <p>
+          <strong>Hazari</strong> is a popular South Asian card game where players arrange 13
+          random cards into four groups (<strong>3-3-3-4</strong>) and compete across rounds to
+          reach <strong>1,000 points</strong> first. Every deal uses a standard 52-card deck worth
+          <strong>360 total points</strong> (A, K, Q, J, 10 = 10 pts; 2–9 = 5 pts).
+        </p>
+
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h3>Score Tracker</h3>
+            <p>Playing with physical cards? Add 2+ players above and save scores locally with live rankings and undo history.</p>
+          </div>
+          <div class="guide-item">
+            <h3>Solo vs Bots</h3>
+            <p>No friends online? Practice genuine manual card arranging against 3 randomized AI opponents with zero hints.</p>
+          </div>
+          <div class="guide-item">
+            <h3>Friend Rooms</h3>
+            <p>Create a private 6-character token room for 2–4 real friends (no bots) with live group chat and shareable links.</p>
+          </div>
+        </div>
+
+        <div class="guide-footer">
+          <router-link to="/rules" class="rules-link">Read the Full Hazari Rules &amp; Strategy Guide →</router-link>
+        </div>
+      </article>
     </section>
 
     <!-- Active Game -->
@@ -248,6 +278,67 @@ const newGame = () => {
 
 .home-disclaimer {
   margin-top: 16px;
+}
+
+.home-guide {
+  margin-top: 20px;
+  text-align: left;
+  padding: 20px;
+}
+
+.home-guide h2 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.home-guide > p {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #cbd5e1;
+  margin-bottom: 14px;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.guide-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+}
+
+.guide-item h3 {
+  font-size: 13.5px;
+  margin-bottom: 3px;
+  color: #4ade80;
+}
+
+.guide-item p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.guide-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.rules-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4ade80;
+  text-decoration: none;
+}
+
+.rules-link:hover {
+  text-decoration: underline;
 }
 
 .setup-header {

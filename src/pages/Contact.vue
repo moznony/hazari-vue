@@ -46,8 +46,13 @@
         <button type="submit" class="btn-block">Send Message</button>
       </form>
 
+      <div class="contact-meta">
+        <p>Direct email: <a href="mailto:gamedroid168@gmail.com">gamedroid168@gmail.com</a></p>
+        <p class="response-note">We typically reply within 1–3 business days.</p>
+      </div>
+
       <div class="quick">
-        <a :href="mailtoLink">Email Directly</a>
+        <a :href="mailtoLink">Open Mail App</a>
         <span class="dot" aria-hidden="true">·</span>
         <a :href="whatsappLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       </div>
@@ -116,14 +121,37 @@ textarea {
   resize: vertical;
 }
 
+.contact-meta {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.contact-meta a {
+  color: #4ade80;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.contact-meta a:hover {
+  text-decoration: underline;
+}
+
+.response-note {
+  font-size: 12px;
+  color: var(--text-subtle);
+  margin-top: 4px;
+}
+
 .quick {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  margin-top: 12px;
 }
 
 .quick a {

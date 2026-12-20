@@ -73,7 +73,13 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/ws/, /^\/health/],
+        navigateFallbackDenylist: [
+          /^\/ws/,
+          /^\/health/,
+          /^\/ads\.txt$/,
+          /^\/robots\.txt$/,
+          /^\/sitemap\.xml$/,
+        ],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['**/preview.png', '**/favicon1.svg', '**/icons.svg'],
         runtimeCaching: [

@@ -30,6 +30,7 @@
       <div class="cta-row">
         <router-link to="/play" class="cta-link">Play vs 3 Bots</router-link>
         <router-link to="/room" class="cta-secondary">Create Friend Room</router-link>
+        <router-link to="/rules" class="cta-secondary">Rules Guide</router-link>
         <router-link to="/" class="cta-secondary">Score Tracker</router-link>
       </div>
     </div>

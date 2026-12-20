@@ -3,6 +3,7 @@
     <div class="footer-inner">
       <div class="footer-row">
         <nav class="links" aria-label="Footer Navigation">
+          <router-link to="/rules">Rules</router-link>
           <router-link to="/about">About</router-link>
           <router-link to="/privacy">Privacy</router-link>
           <router-link to="/terms">Terms</router-link>
