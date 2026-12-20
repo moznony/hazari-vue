@@ -11,9 +11,9 @@ export const TARGET_SCORE = 1000
 
 /**
  * Validate a 4-group [3, 3, 3, 4] arrangement.
- * By default, only checks structural integrity (sizes, uniqueness, all 13 dealt cards)
- * so regional/house-rule variations and manual player mistakes are allowed without warnings.
- * Pass `{ enforceDescending: true }` only when strict descending G1 >= G2 >= G3 >= G4 is desired.
+ * Checks structural integrity (sizes, uniqueness, all 13 dealt cards) and by default
+ * enforces classic Hazari descending order: Group 1 >= Group 2 >= Group 3 >= Group 4.
+ * Pass `{ enforceDescending: false }` only when opting into a free-order variant.
  * @param {Card[][]} groups
  * @param {Card[]} [expectedHand]
  * @param {{ enforceDescending?: boolean }} [options]
@@ -25,7 +25,7 @@ export const TARGET_SCORE = 1000
  * }}
  */
 export function validateArrangement(groups, expectedHand, options = {}) {
-  const { enforceDescending = false } = options
+  const { enforceDescending = true } = options
   const errors = []
   /** @type {(HandEvaluation | null)[]} */
   const evaluations = [null, null, null, null]

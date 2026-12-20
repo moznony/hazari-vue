@@ -37,10 +37,10 @@
       </div>
 
       <div v-if="showLegend" class="glass legend-box">
-        <p><strong>Default Hand Order:</strong> Troy (3 of a kind) &gt; Colour Run &gt; Run &gt; Colour (Flush) &gt; Pair &gt; Indi (High Card).</p>
+        <p><strong>Hand Order:</strong> Troy (3 of a kind) &gt; Colour Run &gt; Run &gt; Colour (Flush) &gt; Pair &gt; Indi (High Card).</p>
         <p><strong>Run Order:</strong> <code>A-K-Q &gt; A-2-3 &gt; K-Q-J &gt; ... &gt; 4-3-2</code> (no wrap-around like K-A-2).</p>
-        <p><strong>Points:</strong> A, K, Q, J, 10 = <strong>10 pts</strong> · 2–9 = <strong>5 pts</strong> · <strong>360 pts</strong> per deal. Group 4 plays its best 3 cards for Trick 4, and all 4 cards count for points.</p>
-        <p><strong>Play Your Way:</strong> Hazari rules vary across states and countries — you can place any 3-3-3-4 grouping you choose with no order warnings or hints.</p>
+        <p><strong>Group Order:</strong> Play your strongest group first: <code>Group 1 ≥ Group 2 ≥ Group 3 ≥ Group 4</code>.</p>
+        <p><strong>Points:</strong> A, K, Q, J, 10 = <strong>10 pts</strong> · 2–9 = <strong>5 pts</strong> · <strong>360 pts</strong> per 52-card deal. Group 4 plays its best 3 cards for Trick 4, and all 4 cards count for points.</p>
       </div>
 
       <!-- Locked waiting view (multiplayer) -->
@@ -87,6 +87,9 @@
               <div>
                 <strong class="group-title">
                   Group {{ gIdx }}
+                  <span v-if="gIdx === 1 || gIdx === 4" class="group-role">
+                    {{ gIdx === 1 ? 'Strongest' : 'Weakest' }}
+                  </span>
                 </strong>
                 <span class="group-count">
                   {{ groups[gIdx - 1].length }}/{{ GROUP_SIZES[gIdx - 1] }}
@@ -805,9 +808,10 @@ const resetToTray = () => {
 
 const handleSubmit = () => {
   localError.value = ''
-  const check = validateArrangement(groups.value, props.view.myHand, { enforceDescending: false })
+  const check = validateArrangement(groups.value, props.view.myHand, { enforceDescending: true })
   if (!check.valid) {
-    localError.value = check.errors[0] || 'Place all 13 cards into the 4 groups (3-3-3-4).'
+    localError.value =
+      check.errors[0] || 'In Hazari, groups must be ordered from Strongest (Group 1) to Weakest (Group 4).'
     return
   }
   emit('submit-hand', groups.value.map((g) => g.slice()))

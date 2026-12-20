@@ -87,20 +87,20 @@ describe('evaluator', () => {
 })
 
 describe('rules & tie-breaking', () => {
-  it('allows any 3-3-3-4 group order by default and checks strict order only when enabled', () => {
+  it('enforces descending 3-3-3-4 order by default and allows opt-out for free-order variants', () => {
     const unordered = [
       [c(2, 'S'), c(4, 'H'), c(7, 'D')],
       [c(14, 'S'), c(14, 'H'), c(14, 'D')],
       [c(8, 'C'), c(8, 'D'), c(3, 'S')],
       [c(5, 'S'), c(6, 'H'), c(9, 'D'), c(10, 'C')],
     ]
-    // Versatile default: no blocking or warnings on player group order
-    expect(validateArrangement(unordered).valid).toBe(true)
-
-    // Strict descending check remains available as an option
-    const strictCheck = validateArrangement(unordered, undefined, { enforceDescending: true })
+    // Classic Hazari default: strongest group must be played first (G1 >= G2 >= G3 >= G4)
+    const strictCheck = validateArrangement(unordered)
     expect(strictCheck.valid).toBe(false)
     expect(strictCheck.invalidLinks[0]).toBe(true)
+
+    // Optional free-order variant remains supported when opted out
+    expect(validateArrangement(unordered, undefined, { enforceDescending: false }).valid).toBe(true)
   })
 
   it('splits exact trick ties evenly with remainder to lead seat order', () => {

@@ -144,7 +144,7 @@
         between regions:
       </p>
       <ul>
-        <li><strong>Group ordering:</strong> Many traditional tables require descending strength (Group 1 strongest → Group 4 weakest), while casual groups allow any order (and live with their choices). Our game leaves ordering free with no nanny warnings so every table can play its own way.</li>
+        <li><strong>Group ordering:</strong> Classic Hazari requires arranging groups from strongest to weakest (<strong>Group 1 ≥ Group 2 ≥ Group 3 ≥ Group 4</strong>), so your strongest combination is always played first.</li>
         <li><strong>Identical hand ties:</strong> Some tables award the trick to the player who revealed later; others split trick points evenly between tied winners (which keeps deal totals exact).</li>
         <li><strong>Winning target:</strong> Quick games often stop at <strong>500 pts</strong>, classic matches at <strong>1,000 pts</strong>, and longer sessions at <strong>1,500 pts</strong>.</li>
       </ul>

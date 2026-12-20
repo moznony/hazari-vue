@@ -66,7 +66,7 @@ export function createMatchState(seats, options = {}) {
     dealNumber: 0,
     dealerSeat: 0,
     targetScore: options.targetScore ?? TARGET_SCORE,
-    enforceDescending: Boolean(options.enforceDescending),
+    enforceDescending: options.enforceDescending ?? true,
     players: seats.map((s, idx) => ({
       seat: idx,
       name: s.name,
@@ -131,7 +131,7 @@ export function submitArrangement(state, seatIndex, groups) {
   }
 
   const check = validateArrangement(groups, state.hands[seatIndex], {
-    enforceDescending: Boolean(state.enforceDescending),
+    enforceDescending: state.enforceDescending !== false,
   })
   if (!check.valid) {
     return { ok: false, errors: check.errors }
