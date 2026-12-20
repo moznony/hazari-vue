@@ -59,6 +59,12 @@ export function usePlayMatch() {
       const parsed = JSON.parse(raw)
       if (parsed?.version === 1 && parsed?.state?.players?.length === 4) {
         playerName.value = typeof parsed.playerName === 'string' ? parsed.playerName : 'You'
+        // Clean legacy "(Bot)" suffix from previously saved solo matches
+        for (const p of parsed.state.players) {
+          if (p.isBot && typeof p.name === 'string') {
+            p.name = p.name.replace(/\s*\(Bot\)$/i, '')
+          }
+        }
         rawState.value = parsed.state
       }
     } catch {

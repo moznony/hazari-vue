@@ -198,20 +198,21 @@ describe('ai, smart sort & engine', () => {
   it('excludes Kabir and Meera, includes new roster, and rotates bots', () => {
     const names = BOT_PROFILES.map((b) => b.name)
     expect(names.some((n) => /Kabir|Meera/i.test(n))).toBe(false)
+    expect(names.some((n) => /\(Bot\)/i.test(n))).toBe(false)
     for (const expected of [
-      'Pansy (Bot)',
-      'Pooja (Bot)',
-      'Helina (Bot)',
-      'Gemsri (Bot)',
-      'Songina (Bot)',
-      'MithiNarzary (Bot)',
-      'Ollee (Bot)',
-      'Monalisha (Bot)',
-      'SandriMwkhang (Bot)',
-      'Fuji (Bot)',
-      'Jennifer (Bot)',
-      'Alari (Bot)',
-      'Leena (Bot)',
+      'Pansy',
+      'Pooja',
+      'Helina',
+      'Gemsri',
+      'Songina',
+      'MithiNarzary',
+      'Ollee',
+      'Monalisha',
+      'SandriMwkhang',
+      'Fuji',
+      'Jennifer',
+      'Alari',
+      'Leena',
     ]) {
       expect(names).toContain(expected)
     }

@@ -17,21 +17,21 @@ import { checkMatchWinner, resolveDeal, TARGET_SCORE, validateArrangement } from
  */
 
 export const BOT_PROFILES = [
-  { name: 'Riya (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'Dev (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'Pansy (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'Pooja (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'Helina (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'Gemsri (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'Songina (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'MithiNarzary (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'Ollee (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'Monalisha (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'SandriMwkhang (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'Fuji (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'Jennifer (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
-  { name: 'Alari (Bot)', botStyle: /** @type {BotStyle} */ ('balanced') },
-  { name: 'Leena (Bot)', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Riya', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Dev', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Pansy', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Pooja', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Helina', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Gemsri', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Songina', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'MithiNarzary', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Ollee', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Monalisha', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'SandriMwkhang', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Fuji', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Jennifer', botStyle: /** @type {BotStyle} */ ('aggressive') },
+  { name: 'Alari', botStyle: /** @type {BotStyle} */ ('balanced') },
+  { name: 'Leena', botStyle: /** @type {BotStyle} */ ('aggressive') },
 ]
 
 /**
