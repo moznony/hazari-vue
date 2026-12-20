@@ -79,9 +79,10 @@ export default defineConfig({
           /^\/ads\.txt$/,
           /^\/robots\.txt$/,
           /^\/sitemap\.xml$/,
+          /^\/google[a-z0-9]+\.html$/,
         ],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/preview.png', '**/favicon1.svg', '**/icons.svg'],
+        globIgnores: ['**/preview.png', '**/favicon1.svg', '**/icons.svg', '**/google*.html'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
