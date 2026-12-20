@@ -31,10 +31,10 @@
         cleanup alarm after <strong>2 hours of inactivity</strong> once players disconnect.
       </p>
 
-      <h2>4. Third-Party Advertising &amp; Google AdSense Cookies</h2>
+      <h2>4. Third-Party Advertising, Ezoic &amp; Cookies</h2>
       <p>
-        This site may display advertisements served by <strong>Google AdSense</strong> and other
-        third-party advertising vendors:
+        This site partners with <strong>Ezoic</strong> and third-party advertising providers
+        (including Google) to serve ads and support free access:
       </p>
       <ul>
         <li>
@@ -56,8 +56,12 @@
       </ul>
       <p>
         If you access this site from the European Economic Area (EEA), the UK, or Switzerland,
-        consent choices for advertising cookies may be presented before personalized ads are shown.
+        consent choices for advertising cookies are presented via our Consent Management Platform
+        (CMP) before personalized ads are shown.
       </p>
+      <div class="ezoic-privacy-box">
+        <span id="ezoic-privacy-policy-embed"></span>
+      </div>
 
       <h2>5. Contact Form &amp; Direct Inquiries</h2>
       <p>
@@ -110,5 +114,11 @@
   padding: 1px 5px;
   border-radius: 4px;
   font-size: 12.5px;
+}
+
+.ezoic-privacy-box {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #cbd5e1;
 }
 </style>

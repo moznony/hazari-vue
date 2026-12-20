@@ -13,6 +13,8 @@
         four groups and compete across deals to reach <strong>1,000 points</strong> first.
       </p>
 
+      <EzoicAd :id="111" />
+
       <h2>1. Deck, Deal &amp; the 3-3-3-4 Arrangement</h2>
       <p>
         In a traditional 4-player game, all 52 cards are dealt so each player receives
@@ -176,8 +178,14 @@
         <router-link to="/" class="cta-secondary">Score Tracker</router-link>
       </div>
     </article>
+
+    <EzoicAd :id="105" />
   </div>
 </template>
+
+<script setup>
+import EzoicAd from '../components/EzoicAd.vue'
+</script>
 
 <style scoped>
 .table-wrap {

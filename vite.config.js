@@ -2,19 +2,48 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const adsenseBuildOnlyPlugin = () => ({
-  name: 'adsense-build-only',
+// Inject Ezoic CMP + Standalone scripts at the very top of <head> in production builds only
+// (keeps local `npm run dev` fast and clean; replaces direct AdSense script per Ezoic rules).
+const ezoicBuildOnlyPlugin = () => ({
+  name: 'ezoic-build-only',
   apply: 'build',
   transformIndexHtml() {
     return [
       {
         tag: 'script',
         attrs: {
-          async: true,
-          src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8442554842379041',
-          crossorigin: 'anonymous',
+          'data-cfasync': 'false',
+          src: 'https://cmp.gatekeeperconsent.com/min.js',
         },
-        injectTo: 'head',
+        injectTo: 'head-prepend',
+      },
+      {
+        tag: 'script',
+        attrs: {
+          'data-cfasync': 'false',
+          src: 'https://the.gatekeeperconsent.com/cmp.min.js',
+        },
+        injectTo: 'head-prepend',
+      },
+      {
+        tag: 'script',
+        attrs: {
+          async: true,
+          src: '//www.ezojs.com/ezoic/sa.min.js',
+        },
+        injectTo: 'head-prepend',
+      },
+      {
+        tag: 'script',
+        children: 'window.ezstandalone = window.ezstandalone || {}; ezstandalone.cmd = ezstandalone.cmd || [];',
+        injectTo: 'head-prepend',
+      },
+      {
+        tag: 'script',
+        attrs: {
+          src: '//ezoicanalytics.com/analytics.js',
+        },
+        injectTo: 'head-prepend',
       },
     ]
   },
@@ -24,7 +53,7 @@ const adsenseBuildOnlyPlugin = () => ({
 export default defineConfig({
   plugins: [
     vue(),
-    adsenseBuildOnlyPlugin(),
+    ezoicBuildOnlyPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       devOptions: {

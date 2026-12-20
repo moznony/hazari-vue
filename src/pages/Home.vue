@@ -88,6 +88,8 @@
           <router-link to="/rules" class="rules-link">Read the Full Hazari Rules &amp; Strategy Guide →</router-link>
         </div>
       </article>
+
+      <EzoicAd :id="105" />
     </section>
 
     <!-- Active Game -->
@@ -119,6 +121,7 @@ import { useRoute } from 'vue-router'
 import { useGame } from '../composables/useGame'
 import ScoreBoard from '../components/ScoreBoard.vue'
 import DisclaimerBanner from '../components/DisclaimerBanner.vue'
+import EzoicAd from '../components/EzoicAd.vue'
 
 const {
   players,

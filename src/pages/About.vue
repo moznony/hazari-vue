@@ -34,8 +34,14 @@
         <router-link to="/" class="cta-secondary">Score Tracker</router-link>
       </div>
     </div>
+
+    <EzoicAd :id="105" />
   </div>
 </template>
+
+<script setup>
+import EzoicAd from '../components/EzoicAd.vue'
+</script>
 
 <style scoped>
 .cta-row {
