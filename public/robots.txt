@@ -4,4 +4,4 @@ Allow: /
 User-agent: Mediapartners-Google
 Allow: /
 
-Sitemap: https://score1k.xyz/sitemap.xml
+Sitemap: https://www.score1k.xyz/sitemap.xml
