@@ -31,6 +31,15 @@
 
         <div v-if="!isSubmitted" class="toolbar-actions">
           <button
+            v-if="preAutoSnapshot"
+            type="button"
+            class="btn-secondary compact restore-btn"
+            title="Restore your previous manual arrangement from before Auto Arrange"
+            @click="handleRestorePrevious"
+          >
+            Undo Auto
+          </button>
+          <button
             type="button"
             class="btn-secondary compact auto-arrange-btn"
             title="Optionally sort your 13 cards into a valid descending arrangement"
@@ -448,6 +457,8 @@ const selectedCard = ref(null) // { card, source: -1 | 0..3 }
 const dragState = ref(null) // { card, source: -1 | 0..3 }
 const dragOverZone = ref(null) // null | -1 | 0..3
 const localError = ref('')
+const preAutoSnapshot = ref(null) // { groups, tray } saved before Auto Arrange overwrites a human layout
+const justAutoArranged = ref(false)
 
 const currentTrickIdx = ref(0)
 const maxUnlockedTrick = ref(0)
@@ -649,6 +660,8 @@ watch(
       revealedTurns.value = 0
       showSummary.value = false
       summaryUnlocked.value = false
+      preAutoSnapshot.value = null
+      justAutoArranged.value = false
       if (props.view.myArrangement) {
         groups.value = props.view.myArrangement.map((g) => g.slice())
         tray.value = []
@@ -702,6 +715,7 @@ const swapItems = (a, b) => {
   if (idxA !== -1 && idxB !== -1) {
     listA.splice(idxA, 1, b.card)
     listB.splice(idxB, 1, a.card)
+    justAutoArranged.value = false
   }
 }
 
@@ -715,6 +729,7 @@ const moveToZone = (item, targetZone) => {
   } else {
     groups.value[targetZone].push(item.card)
   }
+  justAutoArranged.value = false
 }
 
 // Click-to-select & swap
@@ -810,9 +825,28 @@ const onDropOnCard = (targetCard, targetSource) => {
 const handleAutoArrange = () => {
   if (!props.view.myHand?.length) return
   localError.value = ''
+  // Save the player's current manual layout before overwriting it (never overwrite with an empty or auto layout)
+  if (!justAutoArranged.value && groups.value.some((g) => g.length > 0)) {
+    preAutoSnapshot.value = {
+      groups: groups.value.map((g) => g.slice()),
+      tray: tray.value.slice(),
+    }
+  }
   const sorted = smartSortHand(props.view.myHand)
   groups.value = sorted.map((g) => g.slice())
   tray.value = []
+  selectedCard.value = null
+  dragState.value = null
+  justAutoArranged.value = true
+}
+
+const handleRestorePrevious = () => {
+  if (!preAutoSnapshot.value) return
+  localError.value = ''
+  groups.value = preAutoSnapshot.value.groups.map((g) => g.slice())
+  tray.value = preAutoSnapshot.value.tray.slice()
+  preAutoSnapshot.value = null
+  justAutoArranged.value = false
   selectedCard.value = null
   dragState.value = null
 }
@@ -823,6 +857,7 @@ const resetToTray = () => {
   groups.value = [[], [], [], []]
   selectedCard.value = null
   dragState.value = null
+  justAutoArranged.value = false
 }
 
 const handleSubmit = () => {
@@ -882,6 +917,7 @@ const handleSubmit = () => {
 .toolbar-actions,
 .reveal-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -900,6 +936,16 @@ const handleSubmit = () => {
 .auto-arrange-btn:hover:not(:disabled) {
   background: rgba(34, 197, 94, 0.14);
   border-color: rgba(34, 197, 94, 0.55);
+}
+
+.restore-btn {
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fcd34d;
+}
+
+.restore-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.6);
 }
 
 .legend-box {
