@@ -218,10 +218,10 @@ function syncSwIndexRevision() {
     `$1${md5}$2`
   )
 
-  // Append Monetag Web Push service worker safely after Workbox routes so both
-  // Monetag (www.score1k.xyz / site 3306692) and the installable PWA work together.
-  if (!swContent.includes('5gvci.com/act/files/service-worker.min.js')) {
-    swContent += `\nself.options = {\n    "domain": "5gvci.com",\n    "zoneId": 10901361\n};\nself.lary = "";\ntry {\n    importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw');\n} catch (e) {}\n`
+  // Append Monetag Web Push service worker (zone 12543616 for www.score1k.xyz / site 3306692)
+  // safely after Workbox routes so both Monetag push ads and the installable PWA work together.
+  if (!swContent.includes('3nbf4.com/act/files/service-worker.min.js')) {
+    swContent += `\nself.options = {\n    "domain": "3nbf4.com",\n    "zoneId": 12543616\n};\nself.lary = "";\ntry {\n    importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw');\n} catch (e) {}\n`
   }
 
   fs.writeFileSync(swPath, swContent, 'utf8')

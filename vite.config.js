@@ -53,10 +53,38 @@ const ezoicBuildOnlyPlugin = () => ({
   },
 })
 
+// Monetag production tags for verified site www.score1k.xyz (ID 3306692):
+// - Push Notifications zone 12543616 (uses /sw.js with 3nbf4.com)
+// - In-Page Push (Banner) zone 12543621 (gentle toast, no popunders/redirects)
+const monetagBuildOnlyPlugin = () => ({
+  name: 'monetag-build-only',
+  apply: 'build',
+  transformIndexHtml() {
+    return [
+      {
+        tag: 'script',
+        attrs: {
+          src: 'https://5gvci.com/act/files/tag.min.js?z=12543616',
+          'data-cfasync': 'false',
+          async: true,
+        },
+        injectTo: 'head',
+      },
+      {
+        tag: 'script',
+        children:
+          "(function(s){s.dataset.zone='12543621',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))",
+        injectTo: 'head',
+      },
+    ]
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
+    monetagBuildOnlyPlugin(),
     ezoicBuildOnlyPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
