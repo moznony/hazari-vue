@@ -10,10 +10,19 @@
           v-if="canUndo"
           type="button"
           class="btn-warning-ghost compact"
-          :title="`Undo back to Deal ${undoTargetDeal} (${undoCount} deal${undoCount === 1 ? '' : 's'} saved)`"
+          :title="`Undo 1 deal back to Deal ${undoTargetDeal}`"
           @click="onUndoDeal"
         >
-          Undo Deal {{ undoTargetDeal }}
+          Undo
+        </button>
+        <button
+          v-if="canRedo"
+          type="button"
+          class="btn-secondary compact redo-btn"
+          :title="`Redo forward to Deal ${redoTargetDeal}`"
+          @click="onRedoDeal"
+        >
+          Redo
         </button>
         <button
           type="button"
@@ -85,13 +94,15 @@ const {
   playerName,
   view,
   canUndo,
+  canRedo,
   undoTargetDeal,
-  undoCount,
+  redoTargetDeal,
   load,
   startMatch,
   restartMatch,
   submitHand,
   undoDeal,
+  redoDeal,
   finishReveal,
   resetMatch,
 } = usePlayMatch()
@@ -137,6 +148,12 @@ const onUndoDeal = () => {
   submitError.value = ''
   clearRestartConfirm()
   undoDeal()
+}
+
+const onRedoDeal = () => {
+  submitError.value = ''
+  clearRestartConfirm()
+  redoDeal()
 }
 
 const onNextDeal = () => {
@@ -217,6 +234,16 @@ const onExit = () => {
   background: rgba(245, 158, 11, 0.2);
   border-color: rgba(245, 158, 11, 0.55);
   color: #fde68a;
+}
+
+.redo-btn {
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #4ade80;
+}
+
+.redo-btn:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.55);
 }
 
 .mb-16 {

@@ -10,7 +10,6 @@ import {
 
 const STORAGE_KEY = 'hazari_play_v1'
 const RECENT_BOTS_KEY = 'hazari_recent_bots_v1'
-const MAX_HISTORY = 30
 
 function cloneState(obj) {
   return JSON.parse(JSON.stringify(obj))
@@ -37,8 +36,10 @@ function saveRecentBots(names) {
 export function usePlayMatch() {
   const rawState = ref(null)
   const playerName = ref('You')
-  /** @type {import('vue').Ref<Array<{ state: any, submittedGroups: any }>>} */
-  const history = ref([])
+  /** @type {import('vue').Ref<{ state: any, submittedGroups: any } | null>} */
+  const undoEntry = ref(null)
+  /** @type {import('vue').Ref<{ state: any } | null>} */
+  const redoEntry = ref(null)
 
   const save = () => {
     try {
@@ -52,7 +53,8 @@ export function usePlayMatch() {
           version: 1,
           playerName: playerName.value,
           state: rawState.value,
-          history: history.value,
+          undoEntry: undoEntry.value,
+          redoEntry: redoEntry.value,
         })
       )
     } catch {
@@ -74,7 +76,15 @@ export function usePlayMatch() {
           }
         }
         rawState.value = parsed.state
-        history.value = Array.isArray(parsed.history) ? parsed.history.slice(-MAX_HISTORY) : []
+        // Support loading either single undoEntry or migrating legacy history array (last 1 entry only)
+        if (parsed.undoEntry?.state) {
+          undoEntry.value = parsed.undoEntry
+        } else if (Array.isArray(parsed.history) && parsed.history.length > 0) {
+          undoEntry.value = parsed.history[parsed.history.length - 1]
+        } else {
+          undoEntry.value = null
+        }
+        redoEntry.value = parsed.redoEntry?.state ? parsed.redoEntry : null
       }
     } catch {
       localStorage.removeItem(STORAGE_KEY)
@@ -99,7 +109,8 @@ export function usePlayMatch() {
     ])
     startNewDeal(state)
     rawState.value = state
-    history.value = []
+    undoEntry.value = null
+    redoEntry.value = null
     save()
   }
 
@@ -116,41 +127,63 @@ export function usePlayMatch() {
     })
     startNewDeal(state)
     rawState.value = state
-    history.value = []
+    undoEntry.value = null
+    redoEntry.value = null
     save()
   }
 
   const submitHand = (groups) => {
     if (!rawState.value) return { ok: false, errors: ['No active match.'] }
-    // Snapshot the pre-submission state (same deal, exact scores, exact bot hands)
-    // so the player can undo a deal — or step back deal-by-deal across the whole match.
+    // Snapshot only the single latest deal so Undo steps back by 1 deal (never wipes back to Deal 1).
     const snapshot = {
       state: cloneState(rawState.value),
       submittedGroups: cloneState(groups),
     }
     const res = submitArrangement(rawState.value, 0, groups)
     if (res.ok) {
-      history.value = [...history.value, snapshot].slice(-MAX_HISTORY)
+      undoEntry.value = snapshot
+      redoEntry.value = null
       save()
     }
     return res
   }
 
   const undoDeal = () => {
-    if (!history.value.length) return false
-    const previous = history.value[history.value.length - 1]
-    history.value = history.value.slice(0, -1)
+    if (!rawState.value || !undoEntry.value) return false
 
-    const restored = cloneState(previous.state)
+    const currentSnapshot = { state: cloneState(rawState.value) }
+    const target = undoEntry.value
+
+    const restored = cloneState(target.state)
     // Restore the player's submitted groups unlocked so they can tweak right away
-    if (Array.isArray(previous.submittedGroups)) {
-      restored.arrangements[0] = cloneState(previous.submittedGroups)
+    if (Array.isArray(target.submittedGroups)) {
+      restored.arrangements[0] = cloneState(target.submittedGroups)
     }
     restored.players[0].ready = false
     restored.phase = 'arranging'
     restored.lastDeal = null
 
+    redoEntry.value = currentSnapshot
+    undoEntry.value = null
     rawState.value = restored
+    save()
+    return true
+  }
+
+  const redoDeal = () => {
+    if (!rawState.value || !redoEntry.value) return false
+
+    const previousSnapshot = {
+      state: cloneState(rawState.value),
+      submittedGroups: Array.isArray(rawState.value.arrangements?.[0])
+        ? cloneState(rawState.value.arrangements[0])
+        : null,
+    }
+    const target = cloneState(redoEntry.value.state)
+
+    undoEntry.value = previousSnapshot
+    redoEntry.value = null
+    rawState.value = target
     save()
     return true
   }
@@ -159,24 +192,26 @@ export function usePlayMatch() {
     if (!rawState.value) return
     if (rawState.value.winnerSeat !== null) {
       rawState.value.phase = 'game_over'
+      redoEntry.value = null
       save()
       return
     }
     startNewDeal(rawState.value)
+    redoEntry.value = null
     save()
   }
 
   const resetMatch = () => {
     rawState.value = null
-    history.value = []
+    undoEntry.value = null
+    redoEntry.value = null
     save()
   }
 
-  const canUndo = computed(() => history.value.length > 0)
-  const undoTargetDeal = computed(() =>
-    history.value.length ? history.value[history.value.length - 1].state.dealNumber : null
-  )
-  const undoCount = computed(() => history.value.length)
+  const canUndo = computed(() => Boolean(undoEntry.value))
+  const canRedo = computed(() => Boolean(redoEntry.value))
+  const undoTargetDeal = computed(() => undoEntry.value?.state?.dealNumber ?? null)
+  const redoTargetDeal = computed(() => redoEntry.value?.state?.dealNumber ?? null)
 
   const view = computed(() =>
     rawState.value ? projectStateForSeat(rawState.value, 0) : null
@@ -186,13 +221,15 @@ export function usePlayMatch() {
     playerName,
     view,
     canUndo,
+    canRedo,
     undoTargetDeal,
-    undoCount,
+    redoTargetDeal,
     load,
     startMatch,
     restartMatch,
     submitHand,
     undoDeal,
+    redoDeal,
     finishReveal,
     resetMatch,
   }
