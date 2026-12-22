@@ -5,14 +5,33 @@
         <h1>{{ view ? 'Hazari Match' : 'Solo vs 3 Bots' }}</h1>
         <p v-if="!view">Unbiased randomized 52-card deal · arrange your own 3-3-3-4 hand.</p>
       </div>
-      <button
-        v-if="view"
-        type="button"
-        class="btn-danger-ghost compact"
-        @click="resetMatch"
-      >
-        Exit Match
-      </button>
+      <div v-if="view" class="header-actions">
+        <button
+          v-if="canUndo"
+          type="button"
+          class="btn-warning-ghost compact"
+          :title="`Undo back to Deal ${undoTargetDeal} (${undoCount} deal${undoCount === 1 ? '' : 's'} saved)`"
+          @click="onUndoDeal"
+        >
+          Undo Deal {{ undoTargetDeal }}
+        </button>
+        <button
+          type="button"
+          class="btn-secondary compact"
+          :class="{ 'confirm-restart': confirmRestart }"
+          :title="confirmRestart ? 'Click again to reset scores to 0–0 with same players' : 'Restart whole match at 0–0'"
+          @click="onRestartClick"
+        >
+          {{ confirmRestart ? 'Confirm Reset?' : 'Restart' }}
+        </button>
+        <button
+          type="button"
+          class="btn-danger-ghost compact"
+          @click="onExit"
+        >
+          Exit Match
+        </button>
+      </div>
     </div>
 
     <DisclaimerBanner v-if="!view" compact class="mb-16" />
@@ -49,44 +68,104 @@
       :can-advance-deal="true"
       :submit-error="submitError"
       @submit-hand="onSubmitHand"
-      @next-deal="finishReveal"
+      @next-deal="onNextDeal"
       @rematch="onRematch"
-      @leave="resetMatch"
+      @leave="onExit"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import DisclaimerBanner from '../components/DisclaimerBanner.vue'
 import HazariTable from '../components/HazariTable.vue'
 import { usePlayMatch } from '../composables/usePlayMatch.js'
 
-const { playerName, view, load, startMatch, submitHand, finishReveal, resetMatch } = usePlayMatch()
+const {
+  playerName,
+  view,
+  canUndo,
+  undoTargetDeal,
+  undoCount,
+  load,
+  startMatch,
+  restartMatch,
+  submitHand,
+  undoDeal,
+  finishReveal,
+  resetMatch,
+} = usePlayMatch()
+
 const nameInput = ref('')
 const submitError = ref('')
+const confirmRestart = ref(false)
+let restartTimer = null
+
+const clearRestartConfirm = () => {
+  confirmRestart.value = false
+  if (restartTimer) {
+    clearTimeout(restartTimer)
+    restartTimer = null
+  }
+}
 
 onMounted(() => {
   load()
   nameInput.value = playerName.value === 'You' ? '' : playerName.value
 })
 
+onBeforeUnmount(() => {
+  clearRestartConfirm()
+})
+
 const onStart = () => {
   submitError.value = ''
+  clearRestartConfirm()
   startMatch(nameInput.value || 'You')
 }
 
 const onSubmitHand = (groups) => {
   submitError.value = ''
+  clearRestartConfirm()
   const res = submitHand(groups)
   if (!res.ok) {
     submitError.value = res.errors?.[0] || 'Please fix your card arrangement.'
   }
 }
 
+const onUndoDeal = () => {
+  submitError.value = ''
+  clearRestartConfirm()
+  undoDeal()
+}
+
+const onNextDeal = () => {
+  submitError.value = ''
+  clearRestartConfirm()
+  finishReveal()
+}
+
+const onRestartClick = () => {
+  if (!confirmRestart.value) {
+    confirmRestart.value = true
+    restartTimer = setTimeout(clearRestartConfirm, 4000)
+    return
+  }
+  submitError.value = ''
+  clearRestartConfirm()
+  restartMatch()
+}
+
 const onRematch = () => {
   submitError.value = ''
+  clearRestartConfirm()
   startMatch(playerName.value || 'You')
+}
+
+const onExit = () => {
+  submitError.value = ''
+  clearRestartConfirm()
+  resetMatch()
 }
 </script>
 
@@ -121,9 +200,23 @@ const onRematch = () => {
   color: var(--text-muted);
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .compact {
-  padding: 7px 12px;
+  padding: 7px 11px;
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.confirm-restart {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
 }
 
 .mb-16 {
