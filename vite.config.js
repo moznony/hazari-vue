@@ -2,12 +2,16 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Inject Ezoic CMP + Standalone scripts at the very top of <head> in production builds only
-// (keeps local `npm run dev` fast and clean; replaces direct AdSense script per Ezoic rules).
+// Ezoic standalone scripts stay disabled while the site is unapproved (reapply 3/22/2027)
+// so players don't get hit with cookie consent popups or extra script weight for $0.00.
+// Set VITE_EZOIC_ENABLED=true when re-enabling after approval.
 const ezoicBuildOnlyPlugin = () => ({
   name: 'ezoic-build-only',
   apply: 'build',
   transformIndexHtml() {
+    if (process.env.VITE_EZOIC_ENABLED !== 'true') {
+      return []
+    }
     return [
       {
         tag: 'script',
@@ -70,7 +74,7 @@ export default defineConfig({
         name: 'Hazari Score Tracker & Play',
         short_name: 'Hazari',
         description:
-          'Track Hazari card game scores, play solo vs AI bots, or create private token friend rooms with group chat.',
+          'Track Hazari card game scores, read complete rules & strategy guides, play solo vs AI bots, or create private token friend rooms with group chat.',
         start_url: '/',
         scope: '/',
         display: 'standalone',

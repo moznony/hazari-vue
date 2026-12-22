@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isProd" class="ezoic-slot" :data-placeholder-id="id">
+  <div v-if="isEnabled" class="ezoic-slot" :data-placeholder-id="id">
     <div :id="`ezoic-pub-ad-placeholder-${id}`"></div>
   </div>
 </template>
@@ -11,10 +11,11 @@ const props = defineProps({
   id: { type: Number, required: true },
 })
 
-const isProd = import.meta.env.PROD
+// Disabled until Ezoic approves the site (enable via VITE_EZOIC_ENABLED=true).
+const isEnabled = import.meta.env.PROD && import.meta.env.VITE_EZOIC_ENABLED === 'true'
 
 onMounted(() => {
-  if (!isProd || typeof window === 'undefined') return
+  if (!isEnabled || typeof window === 'undefined') return
   window.ezstandalone = window.ezstandalone || {}
   window.ezstandalone.cmd = window.ezstandalone.cmd || []
   window.ezstandalone.cmd.push(() => {
@@ -25,7 +26,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  if (!isProd || typeof window === 'undefined') return
+  if (!isEnabled || typeof window === 'undefined') return
   window.ezstandalone = window.ezstandalone || {}
   window.ezstandalone.cmd = window.ezstandalone.cmd || []
   window.ezstandalone.cmd.push(() => {

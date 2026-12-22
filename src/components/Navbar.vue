@@ -19,7 +19,7 @@
         <router-link to="/">Tracker</router-link>
         <router-link to="/play">Play</router-link>
         <router-link to="/room" :class="{ 'is-active': isRoomRoute }">Rooms</router-link>
-        <router-link to="/about">About</router-link>
+        <router-link to="/guides" :class="{ 'is-active': isGuidesRoute }">Guides</router-link>
       </nav>
     </div>
   </header>
@@ -31,6 +31,7 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const isRoomRoute = computed(() => route.path.startsWith('/room'))
+const isGuidesRoute = computed(() => route.path.startsWith('/guides'))
 </script>
 
 <style scoped>

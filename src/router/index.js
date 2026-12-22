@@ -5,6 +5,7 @@ import About from '../pages/About.vue'
 import Privacy from '../pages/Privacy.vue'
 import Terms from '../pages/Terms.vue'
 import Contact from '../pages/Contact.vue'
+import { getGuideBySlug } from '../data/guides'
 
 const DEFAULT_TITLE = 'Hazari Score Tracker - Free Online Card Score Keeper'
 const DEFAULT_DESC =
@@ -57,6 +58,25 @@ const routes = [
     },
   },
   {
+    path: '/guides',
+    name: 'guides',
+    component: () => import('../pages/Guides.vue'),
+    meta: {
+      title: 'Hazari & South Asian Card Game Guides — Score1k',
+      description:
+        'Original Hazari strategy guides, exact 3-card probabilities, Group 4 kicker math, regional rules, Call Break & 29 tutorials, and card-night hosting tips.',
+    },
+  },
+  {
+    path: '/guides/:slug',
+    name: 'guide-detail',
+    component: () => import('../pages/GuideDetail.vue'),
+    meta: {
+      title: 'Guide — Hazari Score Tracker',
+      description: 'Read original Hazari and South Asian card game strategy and rules guides.',
+    },
+  },
+  {
     path: '/about',
     name: 'about',
     component: About,
@@ -103,11 +123,19 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
-  document.title = to.meta?.title || DEFAULT_TITLE
-  const desc = to.meta?.description || DEFAULT_DESC
+  const guide = to.name === 'guide-detail' ? getGuideBySlug(String(to.params.slug || '')) : null
+  const title = guide ? `${guide.title} — Hazari Guides` : to.meta?.title || DEFAULT_TITLE
+  const desc = guide ? guide.metaDescription : to.meta?.description || DEFAULT_DESC
+  const canonicalUrl = `https://www.score1k.xyz${to.path === '/' ? '/' : to.path}`
+
+  document.title = title
   const metaTag = document.querySelector('meta[name="description"]')
   if (metaTag) {
     metaTag.setAttribute('content', desc)
+  }
+  const canonicalTag = document.querySelector('link[rel="canonical"]')
+  if (canonicalTag) {
+    canonicalTag.setAttribute('href', canonicalUrl)
   }
 })
 

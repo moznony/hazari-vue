@@ -3,6 +3,7 @@
     <div class="footer-inner">
       <div class="footer-row">
         <nav class="links" aria-label="Footer Navigation">
+          <router-link to="/guides">Guides</router-link>
           <router-link to="/rules">Rules</router-link>
           <router-link to="/about">About</router-link>
           <router-link to="/privacy">Privacy</router-link>
@@ -55,8 +56,10 @@ const year = new Date().getFullYear()
 
 .links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  gap: 10px 16px;
 }
 
 .links a {

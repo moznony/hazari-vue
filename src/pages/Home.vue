@@ -85,7 +85,9 @@
         </div>
 
         <div class="guide-footer">
-          <router-link to="/rules" class="rules-link">Read the Full Hazari Rules &amp; Strategy Guide →</router-link>
+          <router-link to="/rules" class="rules-link">Read the Full Hazari Rules →</router-link>
+          <span class="guide-dot" aria-hidden="true">·</span>
+          <router-link to="/guides" class="rules-link">Browse All 12 Strategy &amp; Game Guides →</router-link>
         </div>
       </article>
 
@@ -331,6 +333,15 @@ const newGame = () => {
   padding-top: 12px;
   border-top: 1px solid var(--border);
   text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.guide-dot {
+  color: var(--text-subtle);
 }
 
 .rules-link {

@@ -173,7 +173,8 @@
       </div>
 
       <div class="cta-row">
-        <router-link to="/play" class="cta-link">Practice vs Bots</router-link>
+        <router-link to="/guides" class="cta-link">Browse 12 Strategy Guides</router-link>
+        <router-link to="/play" class="cta-secondary">Practice vs Bots</router-link>
         <router-link to="/room" class="cta-secondary">Play With Friends</router-link>
         <router-link to="/" class="cta-secondary">Score Tracker</router-link>
       </div>

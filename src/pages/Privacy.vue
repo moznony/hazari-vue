@@ -5,7 +5,7 @@
       <p class="lead">
         This Privacy Policy explains how <strong>Hazari Score Tracker &amp; Play</strong>
         (<code>score1k.xyz</code>) handles data, browser storage, temporary Friend Rooms, and
-        third-party advertising such as Google AdSense.
+        third-party advertising including Monetag push notifications.
       </p>
 
       <h2>1. Information We Do Not Collect</h2>
@@ -31,37 +31,23 @@
         cleanup alarm after <strong>2 hours of inactivity</strong> once players disconnect.
       </p>
 
-      <h2>4. Third-Party Advertising, Ezoic &amp; Cookies</h2>
+      <h2>4. Third-Party Advertising &amp; Push Notifications</h2>
       <p>
-        This site partners with <strong>Ezoic</strong> and third-party advertising providers
-        (including Google) to serve ads and support free access:
+        This site works with third-party advertising providers (including <strong>Monetag</strong>)
+        to support free access:
       </p>
       <ul>
         <li>
-          Third-party vendors, <strong>including Google</strong>, use cookies and similar
-          technologies to serve ads based on your prior visits to this website or other websites
-          on the Internet.
+          If you opt in to browser notifications, Monetag may deliver promotional push
+          notifications through our site's service worker. You can revoke notification permission
+          at any time inside your browser's site settings.
         </li>
         <li>
-          Google's use of advertising cookies enables it and its partners to serve ads to users
-          based on their visits to this site and/or other sites online.
-        </li>
-        <li>
-          You may opt out of personalized advertising by visiting
-          <a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">Google Ads Settings (My Ad Center)</a>.
-          You can also opt out of some third-party vendors' uses of cookies for personalized
-          advertising at
+          Third-party advertising vendors may use cookies or similar technologies to serve and
+          measure ads. You can manage general ad personalization preferences at
           <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>.
         </li>
       </ul>
-      <p>
-        If you access this site from the European Economic Area (EEA), the UK, or Switzerland,
-        consent choices for advertising cookies are presented via our Consent Management Platform
-        (CMP) before personalized ads are shown.
-      </p>
-      <div class="ezoic-privacy-box">
-        <span id="ezoic-privacy-policy-embed"></span>
-      </div>
 
       <h2>5. Contact Form &amp; Direct Inquiries</h2>
       <p>
@@ -114,11 +100,5 @@
   padding: 1px 5px;
   border-radius: 4px;
   font-size: 12.5px;
-}
-
-.ezoic-privacy-box {
-  margin-top: 12px;
-  font-size: 13px;
-  color: #cbd5e1;
 }
 </style>
