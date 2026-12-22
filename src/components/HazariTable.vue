@@ -30,6 +30,14 @@
         </div>
 
         <div v-if="!isSubmitted" class="toolbar-actions">
+          <button
+            type="button"
+            class="btn-secondary compact auto-arrange-btn"
+            title="Optionally sort your 13 cards into a valid descending arrangement"
+            @click="handleAutoArrange"
+          >
+            Auto Arrange
+          </button>
           <button type="button" class="btn-secondary compact" @click="resetToTray">
             Clear All
           </button>
@@ -59,7 +67,7 @@
         </div>
       </div>
 
-      <!-- 4 Group Slots (Genuine manual play: no smart sort, no auto hints) -->
+      <!-- 4 Group Slots (Manual by default, optional Auto Arrange button above) -->
       <template v-else>
         <p class="tap-hint">
           {{
@@ -420,6 +428,7 @@ import PlayingCard from './PlayingCard.vue'
 import MatchScoreCard from './MatchScoreCard.vue'
 import { SUIT_SYMBOLS } from '../game/deck.js'
 import { GROUP_SIZES, validateArrangement } from '../game/rules.js'
+import { smartSortHand } from '../game/ai.js'
 
 const props = defineProps({
   view: { type: Object, required: true },
@@ -798,6 +807,16 @@ const onDropOnCard = (targetCard, targetSource) => {
   dragOverZone.value = null
 }
 
+const handleAutoArrange = () => {
+  if (!props.view.myHand?.length) return
+  localError.value = ''
+  const sorted = smartSortHand(props.view.myHand)
+  groups.value = sorted.map((g) => g.slice())
+  tray.value = []
+  selectedCard.value = null
+  dragState.value = null
+}
+
 const resetToTray = () => {
   localError.value = ''
   tray.value = props.view.myHand.slice()
@@ -870,6 +889,17 @@ const handleSubmit = () => {
 .legend-toggle {
   padding: 7px 12px;
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.auto-arrange-btn {
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #4ade80;
+}
+
+.auto-arrange-btn:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.55);
 }
 
 .legend-box {
