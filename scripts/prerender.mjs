@@ -219,9 +219,9 @@ function syncSwIndexRevision() {
   )
 
   // Append Monetag Web Push service worker safely after Workbox routes so both
-  // Monetag (/sw.js verification + push) and the installable PWA work together.
-  if (!swContent.includes('3nbf4.com/act/files/service-worker.min.js')) {
-    swContent += `\nself.options = {\n    "domain": "3nbf4.com",\n    "zoneId": 12543521\n};\nself.lary = "";\ntry {\n    importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw');\n} catch (e) {}\n`
+  // Monetag (www.score1k.xyz / site 3306692) and the installable PWA work together.
+  if (!swContent.includes('5gvci.com/act/files/service-worker.min.js')) {
+    swContent += `\nself.options = {\n    "domain": "5gvci.com",\n    "zoneId": 10901361\n};\nself.lary = "";\ntry {\n    importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw');\n} catch (e) {}\n`
   }
 
   fs.writeFileSync(swPath, swContent, 'utf8')

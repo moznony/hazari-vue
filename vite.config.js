@@ -109,6 +109,7 @@ export default defineConfig({
         navigateFallbackDenylist: [
           /^\/ws/,
           /^\/health/,
+          /^\/sw\.js$/,
           /^\/ads\.txt$/,
           /^\/robots\.txt$/,
           /^\/sitemap\.xml$/,
